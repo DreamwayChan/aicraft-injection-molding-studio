@@ -1,5 +1,6 @@
 import type {
   EngineResponse,
+  Locale,
   MachineAsset,
   MoldAsset,
   ParameterReading,
@@ -376,8 +377,7 @@ function toFlatData(params: ParameterReading[], extras: Record<string, unknown> 
 
 export interface ShowcaseCase {
   id: string
-  labelEn: string
-  labelZh: string
+  labels: Record<Locale, string>
   tag: string
   machineId: string
   moldId: string
@@ -591,8 +591,14 @@ const PP_T2_PARAMS = makeParams([
 export const SHOWCASE_CASES: ShowcaseCase[] = [
   {
     id: 'demo-auto-abs',
-    labelEn: 'Auto Console Bezel · ABS 2.2mm',
-    labelZh: '汽车中控面板 · ABS 2.2mm',
+    labels: {
+      en: 'Auto Console Bezel · ABS 2.2mm',
+      zh: '汽车中控面板 · ABS 2.2mm',
+      ja: '車載パネル · ABS 2.2mm',
+      de: 'Auto-Konsole · ABS 2,2mm',
+      es: 'Consola Auto · ABS 2.2mm',
+      vi: 'Viền Taplo Ô tô · ABS 2.2mm',
+    },
     tag: '160T · Ø40 · 56g',
     machineId: 'mach-160t',
     moldId: 'mold-auto-abs',
@@ -696,8 +702,14 @@ export const SHOWCASE_CASES: ShowcaseCase[] = [
   },
   {
     id: 'demo-opt-pc',
-    labelEn: 'Optical Lens · PC 1.8mm',
-    labelZh: '光学导光透镜 · PC 1.8mm',
+    labels: {
+      en: 'Optical Lens · PC 1.8mm',
+      zh: '光学导光透镜 · PC 1.8mm',
+      ja: '光学レンズ · PC 1.8mm',
+      de: 'Optische Linse · PC 1,8mm',
+      es: 'Lente Óptica · PC 1.8mm',
+      vi: 'Thấu kính Quang học · PC 1.8mm',
+    },
     tag: '120T Elec · Ø32 · 28g',
     machineId: 'mach-120e',
     moldId: 'mold-opt-pc',
@@ -792,8 +804,14 @@ export const SHOWCASE_CASES: ShowcaseCase[] = [
   },
   {
     id: 'demo-pkg-pp',
-    labelEn: 'Thin-Wall Lid · PP 1.0mm',
-    labelZh: '薄壁快消盖 · PP 1.0mm',
+    labels: {
+      en: 'Thin-Wall Lid · PP 1.0mm',
+      zh: '薄壁快消盖 · PP 1.0mm',
+      ja: '薄肉容器蓋 · PP 1.0mm',
+      de: 'Dünnwand-Deckel · PP 1,0mm',
+      es: 'Tapa Pared Fina · PP 1.0mm',
+      vi: 'Nắp Mỏng Bao bì · PP 1.0mm',
+    },
     tag: '280T · Ø50 · 66g',
     machineId: 'mach-280h',
     moldId: 'mold-pkg-pp',

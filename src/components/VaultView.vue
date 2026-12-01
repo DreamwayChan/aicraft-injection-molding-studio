@@ -31,7 +31,7 @@ import { exportWorkspaceJson, importWorkspaceJson } from '../services/db'
 import { computeEffectiveShotWeight } from '../services/api'
 import { useI18n } from '../i18n'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 type VaultTab = 'machines' | 'molds' | 'polymers'
 const activeSubTab = ref<VaultTab>('molds')
@@ -138,15 +138,15 @@ async function submitEditor() {
   if (editingKind.value === 'machines' && draftMachine.value) {
     if (!draftMachine.value.injector_screw_diameter_mm || draftMachine.value.injector_screw_diameter_mm <= 0) return
     await saveMachine(draftMachine.value)
-    showToast(locale.value === 'zh' ? '机台已保存到本地库' : 'Machine saved locally')
+    showToast(t('toastMachineSaved'))
   } else if (editingKind.value === 'molds' && draftMold.value) {
     if (!draftMold.value.product_ave_thickness || draftMold.value.product_ave_thickness <= 0) return
     await saveMold(draftMold.value)
-    showToast(locale.value === 'zh' ? '模具已保存到本地库' : 'Mold saved locally')
+    showToast(t('toastMoldSaved'))
   } else if (editingKind.value === 'polymers' && draftPolymer.value) {
     if (!draftPolymer.value.polymer_abbreviation.trim()) return
     await savePolymer(draftPolymer.value)
-    showToast(locale.value === 'zh' ? '材料已保存到本地库' : 'Material saved locally')
+    showToast(t('toastPolymerSaved'))
   }
   closeEditor()
 }
@@ -175,7 +175,7 @@ async function handleExport() {
   a.download = `aicraft-studio-backup-${new Date().toISOString().slice(0, 10)}.json`
   a.click()
   URL.revokeObjectURL(url)
-  showToast(locale.value === 'zh' ? '已导出本地工作区 JSON' : 'Workspace JSON exported')
+  showToast(t('toastExported'))
 }
 
 async function handleImportChange(ev: Event) {
@@ -186,11 +186,7 @@ async function handleImportChange(ev: Event) {
     const text = await file.text()
     const stats = await importWorkspaceJson(text)
     await refreshVault()
-    showToast(
-      locale.value === 'zh'
-        ? `导入成功：${stats.machines}机 / ${stats.molds}模 / ${stats.polymers}料 / ${stats.runs}履历`
-        : `Imported ${stats.machines} machines, ${stats.molds} molds, ${stats.polymers} polymers`,
-    )
+    showToast(`${t('toastImported')} (${stats.machines}/${stats.molds}/${stats.polymers})`)
   } catch (err) {
     showToast(err instanceof Error ? err.message : 'Import failed')
   } finally {
@@ -200,7 +196,7 @@ async function handleImportChange(ev: Event) {
 
 async function handleResetPresets() {
   await resetAllPresets()
-  showToast(locale.value === 'zh' ? '已恢复默认预置资产' : 'Default industrial presets restored')
+  showToast(t('toastPresetsRestored'))
 }
 
 function loadIntoWorkbench(kind: VaultTab, id: string) {
@@ -503,16 +499,10 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
         <h2 class="font-display text-base font-bold text-[var(--hmi-text)] m-0">
           {{
             editingKind === 'machines'
-              ? locale === 'zh'
-                ? '编辑机台参数'
-                : 'Configure Machine'
+              ? t('editMachineTitle')
               : editingKind === 'molds'
-                ? locale === 'zh'
-                  ? '编辑模具与制品'
-                  : 'Configure Mold & Part'
-                : locale === 'zh'
-                  ? '编辑材料物性'
-                  : 'Configure Material'
+                ? t('editMoldTitle')
+                : t('editPolymerTitle')
           }}
         </h2>
 
@@ -525,7 +515,7 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <input v-model="draftMold.mold_no" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '产品名称' : 'Part Name' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fPartName') }}</span>
               <input v-model="draftMold.product_name" class="hmi-input mt-0.5" />
             </label>
             <label class="block">
@@ -537,15 +527,15 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <input v-model.number="draftMold.product_max_length" type="number" step="5" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '单腔件重 (g)' : 'Single Part Weight (g)' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fSingleWeight') }}</span>
               <input v-model.number="draftMold.single_cavity_part_weight_g" type="number" step="0.5" class="hmi-input font-mono-num mt-0.5" @change="syncShotFromFormula" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '模腔数' : 'Cavities' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fCavities') }}</span>
               <input v-model.number="draftMold.cavity_num" type="number" min="1" class="hmi-input font-mono-num mt-0.5" @change="syncShotFromFormula" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '冷流道重量 (g)' : 'Runner Weight (g)' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fRunnerWeight') }}</span>
               <input v-model.number="draftMold.runner_weight" type="number" step="0.5" min="0" class="hmi-input font-mono-num mt-0.5" @change="syncShotFromFormula" />
             </label>
             <label class="block">
@@ -553,14 +543,14 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <input v-model.number="draftMold.target_shot_weight_g" type="number" step="0.5" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '流道类型' : 'Runner Type' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fRunnerType') }}</span>
               <select v-model="draftMold.runner_type" class="hmi-input mt-0.5">
                 <option value="cold">Cold Runner</option>
                 <option value="hot">Hot Runner</option>
               </select>
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '浇口厚度 (mm)' : 'Gate Thickness (mm)' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fGateThickness') }}</span>
               <input v-model.number="draftMold.gate_thickness" type="number" step="0.1" class="hmi-input font-mono-num mt-0.5" />
             </label>
           </div>
@@ -606,7 +596,7 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <input v-model="draftMachine.machine_serial_no" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '品牌 / 型号' : 'Brand / Model' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fBrandModel') }}</span>
               <input v-model="draftMachine.machine_trademark" class="hmi-input mt-0.5" />
             </label>
             <label class="block">
@@ -618,19 +608,19 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <input v-model.number="draftMachine.machine_clamp_force_ton" type="number" step="10" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '最大射胶行程 (mm)' : 'Max Stroke (mm)' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fMaxStroke') }}</span>
               <input v-model.number="draftMachine.injector_max_injection_stroke_mm" type="number" step="5" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '料筒加热区数量 (4或5)' : 'Barrel Heater Zones (count)' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fHeaterZones') }}</span>
               <input v-model.number="draftMachine.machine_barrel_temperature_stage" type="number" min="3" max="8" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block col-span-2">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '驱动方式' : 'Drive Type' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fDriveType') }}</span>
               <select v-model="draftMachine.power_method" class="hmi-input mt-0.5">
-                <option value="hydraulic">Hydraulic / 液压</option>
-                <option value="electric">All-Electric / 全电动</option>
-                <option value="hybrid">Hybrid / 油电混合</option>
+                <option value="hydraulic">Hydraulic</option>
+                <option value="electric">All-Electric</option>
+                <option value="hybrid">Hybrid</option>
               </select>
             </label>
           </div>
@@ -664,27 +654,27 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
           <div class="text-[11px] font-semibold uppercase tracking-wider text-cyan-500">{{ t('coreFieldsTitle') }}</div>
           <div class="grid grid-cols-2 gap-3">
             <label class="block">
-              <span class="text-[11px] text-cyan-500 font-medium">{{ locale === 'zh' ? '材料简称 (如 ABS/PC/PP) *' : 'Abbreviation (e.g. ABS) *' }}</span>
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fPolyAbbr') }}</span>
               <input v-model="draftPolymer.polymer_abbreviation" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '牌号 / 厂商' : 'Grade / Trademark' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fPolyGrade') }}</span>
               <input v-model="draftPolymer.polymer_trademark" class="hmi-input mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '熔体密度 (g/cm³)' : 'Melt Density (g/cm³)' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fMeltDensity') }}</span>
               <input v-model.number="draftPolymer.melt_density" type="number" step="0.01" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '推荐熔温 (°C)' : 'Rec. Melt Temp (°C)' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fRecMeltTemp') }}</span>
               <input v-model.number="draftPolymer.recommend_melt_temperature" type="number" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '推荐模温 (°C)' : 'Rec. Mold Temp (°C)' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fRecMoldTemp') }}</span>
               <input v-model.number="draftPolymer.recommend_mold_temperature" type="number" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ locale === 'zh' ? '推荐背压 (MPa)' : 'Rec. Back Pressure (MPa)' }}</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fRecBackPres') }}</span>
               <input v-model.number="draftPolymer.recommend_back_pressure" type="number" step="0.5" class="hmi-input font-mono-num mt-0.5" />
             </label>
           </div>

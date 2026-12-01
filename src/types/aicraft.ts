@@ -1,4 +1,4 @@
-export type Locale = 'en' | 'zh'
+export type Locale = 'en' | 'zh' | 'ja' | 'de' | 'es' | 'vi'
 export type ThemeMode = 'dark' | 'light'
 export type NavTab = 'workbench' | 'vault' | 'history' | 'api'
 export type PressureUnit = 'MPa' | 'bar'

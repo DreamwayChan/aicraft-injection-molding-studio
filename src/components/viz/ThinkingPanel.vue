@@ -130,8 +130,8 @@ function marginColor(pct: number): string {
           <thead>
             <tr class="border-b border-[var(--hmi-border)] text-[10px] uppercase font-mono-num text-[var(--hmi-text-soft)]">
               <th class="py-1.5 pr-3">Key</th>
-              <th class="py-1.5 pr-3">{{ locale === 'zh' ? '数值 / 变更' : 'Value / Delta' }}</th>
-              <th class="py-1.5">{{ locale === 'zh' ? '物理与规则依据' : 'Engineering Rationale' }}</th>
+              <th class="py-1.5 pr-3">{{ t('colValueDelta') }}</th>
+              <th class="py-1.5">{{ t('colRationale') }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[var(--hmi-border)]">

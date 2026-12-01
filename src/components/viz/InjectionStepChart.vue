@@ -9,7 +9,7 @@ const props = defineProps<{
   previousParams?: Record<string, number>
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 function getVal(source: Record<string, unknown> | undefined, key: string): number | undefined {
   if (!source) return undefined
@@ -180,19 +180,19 @@ const totalPackTime = computed(() =>
       <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono-num text-[var(--hmi-text-muted)]">
         <span class="inline-flex items-center gap-1.5">
           <span class="w-3 h-0.5 bg-cyan-400 inline-block"></span>
-          {{ locale === 'zh' ? '射速 IV (mm/s)' : 'Velocity IV (mm/s)' }}
+          {{ t('legendVelocity') }}
         </span>
         <span class="inline-flex items-center gap-1.5">
           <span class="w-3 h-0.5 border-t-2 border-dashed border-amber-400 inline-block"></span>
-          {{ locale === 'zh' ? `射压 IP (${pressureUnit})` : `Pressure IP (${pressureUnit})` }}
+          {{ t('legendPressure') }} ({{ pressureUnit }})
         </span>
         <span class="inline-flex items-center gap-1.5">
           <span class="w-3 h-0.5 bg-indigo-400 inline-block"></span>
-          {{ locale === 'zh' ? `保压 PP (${pressureUnit})` : `Packing PP (${pressureUnit})` }}
+          {{ t('legendPacking') }} ({{ pressureUnit }})
         </span>
         <span v-if="prevInjStages.length" class="inline-flex items-center gap-1.5 opacity-75">
           <span class="w-3 h-0.5 border-t border-dotted border-slate-400 inline-block"></span>
-          {{ locale === 'zh' ? '上轮基线' : 'Prev Round' }}
+          {{ t('legendPrevRound') }}
         </span>
       </div>
     </div>

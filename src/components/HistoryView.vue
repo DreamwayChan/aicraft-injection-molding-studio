@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { ArrowUpRight, Clock, History, Trash2 } from 'lucide-vue-next'
 import { deleteRun, loadRunIntoCockpit, studioState } from '../stores/studio'
-import { DEFECT_BY_CODE } from '../data/defects'
+import { getDefectLabel } from '../data/defects'
 import { useI18n } from '../i18n'
 import type { RunRecord } from '../types/aicraft'
 
@@ -58,7 +58,7 @@ function quickVal(run: RunRecord, key: string): string {
               </span>
             </div>
             <span class="text-[11px] font-mono-num text-[var(--hmi-text-soft)]">
-              {{ group.items.length }} {{ locale === 'zh' ? '条记录' : 'runs' }}
+              {{ group.items.length }} {{ t('runsUnit') }}
             </span>
           </div>
 
@@ -96,7 +96,7 @@ function quickVal(run: RunRecord, key: string): string {
                     :key="d.desc"
                     class="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-[10.5px] font-mono-num text-amber-600 dark:text-amber-300"
                   >
-                    {{ locale === 'zh' ? DEFECT_BY_CODE[d.desc]?.zh || d.desc : DEFECT_BY_CODE[d.desc]?.en || d.desc }}
+                    {{ getDefectLabel(d.desc, locale) }}
                     ({{ d.level }})
                   </span>
                 </div>

@@ -27,7 +27,7 @@ import {
   normalizeBaseUrl,
   verifyApiKey,
 } from '../services/api'
-import { currentLocale, setLocale } from '../i18n'
+import { setLocale } from '../i18n'
 
 const SETTINGS_KEY = 'aicraft_studio_settings_v1'
 
@@ -208,7 +208,7 @@ export function makeShowcaseRunRecord(caseId: string, stage: 't1' | 't2'): RunRe
         ? `${machine.machine_serial_no} (${machine.machine_clamp_force_ton || '?'}T · Ø${machine.injector_screw_diameter_mm})`
         : sc.tag,
       moldId: sc.moldId,
-      moldLabel: mold ? `${mold.mold_no} · ${mold.product_name || ''}` : sc.labelEn,
+      moldLabel: mold ? `${mold.mold_no} · ${mold.product_name || ''}` : sc.labels.en,
       polymerId: sc.polymerId,
       polymerLabel: polymer
         ? `${polymer.polymer_abbreviation} ${polymer.polymer_trademark || ''}`.trim()
@@ -248,7 +248,7 @@ export function makeShowcaseRunRecord(caseId: string, stage: 't1' | 't2'): RunRe
       ? `${machine.machine_serial_no} (${machine.machine_clamp_force_ton || '?'}T · Ø${machine.injector_screw_diameter_mm})`
       : sc.tag,
     moldId: sc.moldId,
-    moldLabel: mold ? `${mold.mold_no} · ${mold.product_name || ''}` : sc.labelEn,
+    moldLabel: mold ? `${mold.mold_no} · ${mold.product_name || ''}` : sc.labels.en,
     polymerId: sc.polymerId,
     polymerLabel: polymer
       ? `${polymer.polymer_abbreviation} ${polymer.polymer_trademark || ''}`.trim()
@@ -348,8 +348,8 @@ export function setPressureUnit(unit: PressureUnit) {
   persistSettings()
 }
 
-export function toggleLocale() {
-  setLocale(currentLocale.value === 'en' ? 'zh' : 'en')
+export function selectLocale(loc: import('../types/aicraft').Locale) {
+  setLocale(loc)
 }
 
 export function selectAssets(partial: {

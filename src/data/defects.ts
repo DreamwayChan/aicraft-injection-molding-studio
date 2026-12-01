@@ -1,233 +1,333 @@
+import type { Locale } from '../types/aicraft'
+
 export type DefectCategory = 'filling' | 'appearance' | 'dimension' | 'demolding'
 
 export interface DefectDefinition {
   code: string
   category: DefectCategory
-  en: string
-  zh: string
-  hintEn: string
-  hintZh: string
+  labels: Record<Locale, string>
   hot?: boolean
 }
 
 /**
  * All 25 canonical defect codes supported by AICraft /v1/optimize
- * (kept in exact sync with agent-api-starter/app/contract.py::DEFECT_CODES).
+ * localized into 6 global injection-molding languages:
+ * EN, ZH, JA, DE, ES, VI.
  */
 export const DEFECT_DEFINITIONS: DefectDefinition[] = [
   // Filling & Packing
   {
     code: 'SHORTSHOT',
     category: 'filling',
-    en: 'Short Shot',
-    zh: '短射 / 缺胶',
-    hintEn: 'Incomplete cavity fill',
-    hintZh: '型腔未充满',
     hot: true,
+    labels: {
+      en: 'Short Shot',
+      zh: '短射 / 缺胶',
+      ja: 'ショートショット',
+      de: 'Unterfüllung',
+      es: 'Tiro corto',
+      vi: 'Thiếu keo',
+    },
   },
   {
     code: 'FLASH',
     category: 'filling',
-    en: 'Flash',
-    zh: '飞边 / 毛刺',
-    hintEn: 'Melt leaks at parting line',
-    hintZh: '分型面或顶针溢料',
     hot: true,
+    labels: {
+      en: 'Flash',
+      zh: '飞边 / 毛刺',
+      ja: 'バリ',
+      de: 'Gratbildung',
+      es: 'Rebaba',
+      vi: 'Ba via / Tràn keo',
+    },
   },
   {
     code: 'SHRINKAGE',
     category: 'filling',
-    en: 'Sink / Shrinkage',
-    zh: '缩水 / 缩痕',
-    hintEn: 'Surface depression over thick ribs',
-    hintZh: '厚壁/筋位表面凹陷',
     hot: true,
+    labels: {
+      en: 'Sink / Shrinkage',
+      zh: '缩水 / 缩痕',
+      ja: 'ヒケ',
+      de: 'Einfallstelle',
+      es: 'Rechupe',
+      vi: 'Rút lõm / Co ngót',
+    },
   },
   {
     code: 'AIRTRAP',
     category: 'filling',
-    en: 'Air Trap',
-    zh: '困气',
-    hintEn: 'Entrapped gas at end-of-fill',
-    hintZh: '末端气体无法排出',
+    labels: {
+      en: 'Air Trap',
+      zh: '困气',
+      ja: 'エアトラップ',
+      de: 'Lufteinschluss',
+      es: 'Aire atrapado',
+      vi: 'Tắc khí / Bọt khí',
+    },
   },
   {
     code: 'DELAYEDFLOW',
     category: 'filling',
-    en: 'Hesitation / Delayed Flow',
-    zh: '滞流',
-    hintEn: 'Flow stalls in thin sections',
-    hintZh: '薄壁处熔体停滞',
+    labels: {
+      en: 'Hesitation Flow',
+      zh: '滞流',
+      ja: 'ためらい流動',
+      de: 'Fließstockung',
+      es: 'Flujo vacilante',
+      vi: 'Chảy chậm / Ngưng dòng',
+    },
   },
   {
     code: 'SCREWZERO',
     category: 'filling',
-    en: 'Zero Cushion',
-    zh: '螺杆打底',
-    hintEn: 'Screw bottoms out (no cushion)',
-    hintZh: '料垫为零，保压失效',
+    labels: {
+      en: 'Zero Cushion',
+      zh: '螺杆打底',
+      ja: 'クッションゼロ',
+      de: 'Kein Massepolster',
+      es: 'Cojín en cero',
+      vi: 'Hết đệm nhựa',
+    },
   },
 
   // Surface & Appearance
   {
     code: 'WELDLINE',
     category: 'appearance',
-    en: 'Weld Line',
-    zh: '熔接痕',
-    hintEn: 'Visible knit line where fronts meet',
-    hintZh: '两股料流汇合缝明显',
     hot: true,
+    labels: {
+      en: 'Weld Line',
+      zh: '熔接痕',
+      ja: 'ウェルドライン',
+      de: 'Bindenaht',
+      es: 'Línea de soldadura',
+      vi: 'Đường hàn nhựa',
+    },
   },
   {
     code: 'BURN',
     category: 'appearance',
-    en: 'Burn Mark',
-    zh: '烧焦 / 困气焦痕',
-    hintEn: 'Diesel effect or thermal charring',
-    hintZh: '末端或浇口焦黑发黄',
     hot: true,
+    labels: {
+      en: 'Burn Mark',
+      zh: '烧焦 / 困气焦痕',
+      ja: '焼け',
+      de: 'Brenner / Dieseleffekt',
+      es: 'Quemadura',
+      vi: 'Cháy khí / Cháy khét',
+    },
   },
   {
     code: 'GASVEINS',
     category: 'appearance',
-    en: 'Gas Streaks',
-    zh: '气纹',
-    hintEn: 'Silvery gas flow streaks',
-    hintZh: '表面银色气体流纹',
+    labels: {
+      en: 'Gas Streaks',
+      zh: '气纹',
+      ja: 'ガスヤケ / 気紋',
+      de: 'Gasschlieren',
+      es: 'Ráfagas de gas',
+      vi: 'Vệt khí',
+    },
   },
   {
     code: 'MATERIALFLOWER',
     category: 'appearance',
-    en: 'Silver Streaks / Splay',
-    zh: '料花 / 银丝',
-    hintEn: 'Moisture or shear degradation splay',
-    hintZh: '水汽或剪切降解银丝',
     hot: true,
+    labels: {
+      en: 'Silver Streaks / Splay',
+      zh: '料花 / 银丝',
+      ja: 'シルバーストリーク',
+      de: 'Silberschlieren',
+      es: 'Ráfagas plateadas',
+      vi: 'Hoa bạc / Vệt bạc',
+    },
   },
   {
     code: 'JETTING',
     category: 'appearance',
-    en: 'Jetting',
-    zh: '喷射纹 / 蛇纹',
-    hintEn: 'Snake-like melt jet from gate',
-    hintZh: '浇口高速喷射蛇形纹',
+    labels: {
+      en: 'Jetting',
+      zh: '喷射纹 / 蛇纹',
+      ja: 'ジェッティング',
+      de: 'Freistrahlbildung',
+      es: 'Chorro / Jetting',
+      vi: 'Vệt phun tia',
+    },
   },
   {
     code: 'GATEMARK',
     category: 'appearance',
-    en: 'Gate Blush / Mark',
-    zh: '浇口印 / 晕斑',
-    hintEn: 'Cloudy halo around gate area',
-    hintZh: '浇口附近雾斑或发白',
+    labels: {
+      en: 'Gate Blush / Mark',
+      zh: '浇口印 / 晕斑',
+      ja: 'ゲートマーク',
+      de: 'Angussmarkierung',
+      es: 'Marca de compuerta',
+      vi: 'Vết cổng nhựa',
+    },
   },
   {
     code: 'SHADING',
     category: 'appearance',
-    en: 'Gloss Difference',
-    zh: '阴阳面 / 光泽不均',
-    hintEn: 'Uneven surface sheen',
-    hintZh: '制品表面光泽度不一致',
+    labels: {
+      en: 'Gloss Difference',
+      zh: '阴阳面 / 光泽不均',
+      ja: '光沢ムラ',
+      de: 'Glanzunterschied',
+      es: 'Diferencia de brillo',
+      vi: 'Lệch độ bóng',
+    },
   },
   {
     code: 'ABERRATION',
     category: 'appearance',
-    en: 'Color Variation',
-    zh: '色差',
-    hintEn: 'Color shift or uneven mixing',
-    hintZh: '颜色偏差或混色不均',
+    labels: {
+      en: 'Color Variation',
+      zh: '色差',
+      ja: '色ムラ',
+      de: 'Farbabweichung',
+      es: 'Variación de color',
+      vi: 'Lệch màu',
+    },
   },
   {
     code: 'FIBERFLOATATION',
     category: 'appearance',
-    en: 'Glass Fiber Exposure',
-    zh: '浮纤',
-    hintEn: 'Exposed glass fibers on surface',
-    hintZh: '增强材料玻纤外露发白',
+    labels: {
+      en: 'Glass Fiber Exposure',
+      zh: '浮纤',
+      ja: 'ガラス繊維浮き',
+      de: 'Glasfaserschlieren',
+      es: 'Fibra expuesta',
+      vi: 'Lộ sợi thủy tinh',
+    },
   },
 
   // Dimension & Weight
   {
     code: 'WARPING',
     category: 'dimension',
-    en: 'Warpage',
-    zh: '翘曲 / 变形',
-    hintEn: 'Out-of-flatness or twist',
-    hintZh: '产品弯曲扭曲变形',
     hot: true,
+    labels: {
+      en: 'Warpage',
+      zh: '翘曲 / 变形',
+      ja: '反り・変形',
+      de: 'Verzug',
+      es: 'Alabeo / Deformación',
+      vi: 'Cong vênh',
+    },
   },
   {
     code: 'OVERSIZE',
     category: 'dimension',
-    en: 'Oversize',
-    zh: '尺寸偏大',
-    hintEn: 'Key dimension above upper tolerance',
-    hintZh: '关键尺寸超上公差',
+    labels: {
+      en: 'Oversize',
+      zh: '尺寸偏大',
+      ja: '寸法過大',
+      de: 'Übermaß',
+      es: 'Sobredimensión',
+      vi: 'Quá kích thước',
+    },
   },
   {
     code: 'UNDERSIZE',
     category: 'dimension',
-    en: 'Undersize',
-    zh: '尺寸偏小',
-    hintEn: 'Key dimension below lower tolerance',
-    hintZh: '关键尺寸超下公差',
+    labels: {
+      en: 'Undersize',
+      zh: '尺寸偏小',
+      ja: '寸法過小',
+      de: 'Untermaß',
+      es: 'Subdimensión',
+      vi: 'Thiếu kích thước',
+    },
   },
   {
     code: 'HEAVYWEIGHT',
     category: 'dimension',
-    en: 'Overweight',
-    zh: '克重偏重',
-    hintEn: 'Part weight above spec',
-    hintZh: '产品单重高于标准',
+    labels: {
+      en: 'Overweight',
+      zh: '克重偏重',
+      ja: '重量過多',
+      de: 'Übergewicht',
+      es: 'Sobrepeso',
+      vi: 'Thừa trọng lượng',
+    },
   },
   {
     code: 'LIGHTWEIGHT',
     category: 'dimension',
-    en: 'Underweight',
-    zh: '克重偏轻',
-    hintEn: 'Part weight below spec',
-    hintZh: '产品单重低于标准',
+    labels: {
+      en: 'Underweight',
+      zh: '克重偏轻',
+      ja: '重量不足',
+      de: 'Untergewicht',
+      es: 'Bajo peso',
+      vi: 'Thiếu trọng lượng',
+    },
   },
 
   // Demolding & Gate
   {
     code: 'HARDDEMOLDING',
     category: 'demolding',
-    en: 'Sticking / Hard Demold',
-    zh: '粘模 / 脱模困难',
-    hintEn: 'Part sticks in cavity or core',
-    hintZh: '顶出阻力大或粘前/后模',
+    labels: {
+      en: 'Hard Demolding',
+      zh: '粘模 / 脱模困难',
+      ja: '離型不良',
+      de: 'Entformungsproblem',
+      es: 'Desmoldeo difícil',
+      vi: 'Kẹt khuôn / Khó đẩy',
+    },
   },
   {
     code: 'TOPWHITE',
     category: 'demolding',
-    en: 'Ejector Stress Whitening',
-    zh: '顶白 / 顶凸',
-    hintEn: 'White marks at ejector pin sites',
-    hintZh: '顶针位置应力发白',
+    labels: {
+      en: 'Ejector Whitening',
+      zh: '顶白 / 顶凸',
+      ja: '突き出し白化',
+      de: 'Auswerfer-Weißbruch',
+      es: 'Blanqueo de botador',
+      vi: 'Trắng chốt đẩy',
+    },
   },
   {
     code: 'WIREDRAWING',
     category: 'demolding',
-    en: 'Stringing / Drooling',
-    zh: '拉丝',
-    hintEn: 'Melt string at nozzle or sprue',
-    hintZh: '喷嘴或浇口拉出胶丝',
+    labels: {
+      en: 'Stringing / Drooling',
+      zh: '拉丝',
+      ja: '糸引き・鼻たれ',
+      de: 'Fadenziehen',
+      es: 'Hilos / Babeo',
+      vi: 'Kéo tơ / Chảy nhựa',
+    },
   },
   {
     code: 'GATEHEIGHT',
     category: 'demolding',
-    en: 'High Gate Vestige',
-    zh: '浇口过高',
-    hintEn: 'Excessive gate stub after break',
-    hintZh: '点浇口/潜伏浇口残留高',
+    labels: {
+      en: 'High Gate Vestige',
+      zh: '浇口过高',
+      ja: 'ゲート残り過大',
+      de: 'Angussüberstand',
+      es: 'Compuerta alta',
+      vi: 'Cuống cổng cao',
+    },
   },
   {
     code: 'SOFTWATEROUTLET',
     category: 'demolding',
-    en: 'Soft / Unfrozen Sprue',
-    zh: '水口发软',
-    hintEn: 'Runner not solidified at mold open',
-    hintZh: '开模时流道未完全冷却',
+    labels: {
+      en: 'Soft / Unfrozen Sprue',
+      zh: '水口发软',
+      ja: 'スプル固化不足',
+      de: 'Weicher Anguss',
+      es: 'Bebedero blando',
+      vi: 'Cuống nhựa mềm',
+    },
   },
 ]
 
@@ -235,9 +335,55 @@ export const DEFECT_BY_CODE: Record<string, DefectDefinition> = Object.fromEntri
   DEFECT_DEFINITIONS.map((d) => [d.code, d]),
 )
 
-export const DEFECT_CATEGORIES: { id: DefectCategory; en: string; zh: string }[] = [
-  { id: 'filling', en: 'Filling & Cushion', zh: '充填与料垫' },
-  { id: 'appearance', en: 'Surface & Cosmetic', zh: '表面外观' },
-  { id: 'dimension', en: 'Dimension & Weight', zh: '尺寸与克重' },
-  { id: 'demolding', en: 'Demolding & Gate', zh: '脱模与水口' },
+export function getDefectLabel(code: string, locale: Locale): string {
+  const def = DEFECT_BY_CODE[code]
+  if (!def) return code
+  return def.labels[locale] || def.labels.en
+}
+
+export const DEFECT_CATEGORIES: { id: DefectCategory; labels: Record<Locale, string> }[] = [
+  {
+    id: 'filling',
+    labels: {
+      en: 'Filling & Cushion',
+      zh: '充填与料垫',
+      ja: '充填・クッション',
+      de: 'Füllung & Polster',
+      es: 'Llenado y Cojín',
+      vi: 'Điền đầy & Đệm',
+    },
+  },
+  {
+    id: 'appearance',
+    labels: {
+      en: 'Surface & Cosmetic',
+      zh: '表面外观',
+      ja: '外観・表面',
+      de: 'Oberfläche',
+      es: 'Superficie',
+      vi: 'Ngoại quan',
+    },
+  },
+  {
+    id: 'dimension',
+    labels: {
+      en: 'Dimension & Weight',
+      zh: '尺寸与克重',
+      ja: '寸法・重量',
+      de: 'Maß & Gewicht',
+      es: 'Dimensión y Peso',
+      vi: 'Kích thước & KL',
+    },
+  },
+  {
+    id: 'demolding',
+    labels: {
+      en: 'Demolding & Gate',
+      zh: '脱模与水口',
+      ja: '離型・ゲート',
+      de: 'Entformung',
+      es: 'Desmoldeo',
+      vi: 'Đẩy khuôn & Cổng',
+    },
+  },
 ]

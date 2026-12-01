@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
+  ChevronDown,
+  Globe,
   KeyRound,
-  Languages,
   Moon,
   Sun,
   Zap,
@@ -12,14 +13,35 @@ import {
   activeMold,
   activePolymer,
   openKeyModal,
+  selectLocale,
   setPressureUnit,
   studioState,
-  toggleLocale,
   toggleTheme,
 } from '../stores/studio'
-import { useI18n } from '../i18n'
+import { SUPPORTED_LOCALES, useI18n } from '../i18n'
+import type { Locale } from '../types/aicraft'
 
 const { t, locale } = useI18n()
+const langMenuOpen = ref(false)
+const langMenuEl = ref<HTMLElement | null>(null)
+
+const currentLangShort = computed(
+  () => SUPPORTED_LOCALES.find((l) => l.code === locale.value)?.short || 'EN',
+)
+
+function chooseLang(code: Locale) {
+  selectLocale(code)
+  langMenuOpen.value = false
+}
+
+function handleOutsideClick(e: MouseEvent) {
+  if (langMenuEl.value && !langMenuEl.value.contains(e.target as Node)) {
+    langMenuOpen.value = false
+  }
+}
+
+onMounted(() => document.addEventListener('click', handleOutsideClick))
+onBeforeUnmount(() => document.removeEventListener('click', handleOutsideClick))
 
 const statusDotClass = computed(() => {
   if (studioState.keyStatus?.valid) {
@@ -150,16 +172,39 @@ const currentStep = computed(() => {
         </button>
       </div>
 
-      <!-- Language Toggle -->
-      <button
-        type="button"
-        class="h-7 px-2 rounded-md border border-[var(--hmi-border)] bg-[var(--hmi-surface-2)] hover:border-[var(--hmi-border-strong)] text-[11px] font-mono-num text-[var(--hmi-text-muted)] hover:text-[var(--hmi-text)] flex items-center gap-1 cursor-pointer"
-        :title="locale === 'zh' ? 'Switch to English' : '切换中文'"
-        @click="toggleLocale"
-      >
-        <Languages class="w-3.5 h-3.5" />
-        <span>{{ locale === 'zh' ? 'EN' : '中文' }}</span>
-      </button>
+      <!-- 6-Language Dropdown -->
+      <div ref="langMenuEl" class="relative">
+        <button
+          type="button"
+          class="h-7 px-2 rounded-md border border-[var(--hmi-border)] bg-[var(--hmi-surface-2)] hover:border-[var(--hmi-border-strong)] text-[11px] font-mono-num text-[var(--hmi-text-muted)] hover:text-[var(--hmi-text)] flex items-center gap-1 cursor-pointer"
+          @click.stop="langMenuOpen = !langMenuOpen"
+        >
+          <Globe class="w-3.5 h-3.5 text-cyan-500" />
+          <span>{{ currentLangShort }}</span>
+          <ChevronDown class="w-3 h-3 opacity-70 transition-transform" :class="langMenuOpen ? 'rotate-180' : ''" />
+        </button>
+
+        <div
+          v-if="langMenuOpen"
+          class="absolute right-0 mt-1.5 w-36 rounded-lg border border-[var(--hmi-border-strong)] bg-[var(--hmi-surface)] shadow-xl p-1 z-50"
+        >
+          <button
+            v-for="item in SUPPORTED_LOCALES"
+            :key="item.code"
+            type="button"
+            class="w-full text-left px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between transition-colors cursor-pointer"
+            :class="
+              locale === item.code
+                ? 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 font-semibold'
+                : 'text-[var(--hmi-text-muted)] hover:bg-black/5 dark:hover:bg-white/5 hover:text-[var(--hmi-text)]'
+            "
+            @click="chooseLang(item.code)"
+          >
+            <span>{{ item.label }}</span>
+            <span class="font-mono-num text-[10px] opacity-65 uppercase">{{ item.code }}</span>
+          </button>
+        </div>
+      </div>
 
       <!-- Theme Toggle -->
       <button
