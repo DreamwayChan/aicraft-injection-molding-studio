@@ -37,7 +37,7 @@ const barrelZones = computed<ThermalZone[]>(() => {
       const delta = typeof prev === 'number' && Math.abs(val - prev) >= 0.1 ? Number((val - prev).toFixed(1)) : null
       zones.push({
         key,
-        label: locale.value === 'zh' ? `${i}段` : `Z${i}`,
+        label: locale.value === 'zh' ? `${i}${t('zonePrefix')}` : `${t('zonePrefix')}${i}`,
         value: val,
         delta,
         kind: 'barrel',
@@ -50,7 +50,7 @@ const barrelZones = computed<ThermalZone[]>(() => {
     const delta = typeof prev === 'number' && Math.abs(nt - prev) >= 0.1 ? Number((nt - prev).toFixed(1)) : null
     zones.push({
       key: 'NT',
-      label: locale.value === 'zh' ? '喷嘴' : 'NOZZLE',
+      label: t('nozzleZone'),
       value: nt,
       delta,
       kind: 'nozzle',
@@ -67,7 +67,7 @@ const moldTemp = computed<ThermalZone | null>(() => {
   const delta = typeof prev === 'number' && Math.abs(val - prev) >= 0.1 ? Number((val - prev).toFixed(1)) : null
   return {
     key,
-    label: locale.value === 'zh' ? '模具温度' : 'MOLD TEMP',
+    label: t('moldTempZone'),
     value: val,
     delta,
     kind: 'mold',
@@ -81,7 +81,7 @@ const hotRunnerTemp = computed<ThermalZone | null>(() => {
   const delta = typeof prev === 'number' && Math.abs(val - prev) >= 0.1 ? Number((val - prev).toFixed(1)) : null
   return {
     key: 'hot_runner_temperature',
-    label: locale.value === 'zh' ? '热流道' : 'HOT RUNNER',
+    label: t('hotRunnerZone'),
     value: val,
     delta,
     kind: 'hotrunner',
@@ -113,7 +113,7 @@ function barBg(temp: number, kind: ThermalZone['kind']): string {
         </h3>
       </div>
       <span class="text-[11px] font-mono-num text-[var(--hmi-text-soft)]">
-        {{ locale === 'zh' ? '落料段 → 计量段 → 喷嘴 | 模温' : 'FEED → METERING → NOZZLE | MOLD' }}
+        {{ t('barrelFlowCaption') }}
       </span>
     </div>
 

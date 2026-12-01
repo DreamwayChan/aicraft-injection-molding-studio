@@ -13,7 +13,7 @@ const grouped = computed(() => {
   const params = run.value.response.parameters || []
   return PARAM_GROUPS_ORDER.map((g) => ({
     id: g.id,
-    title: locale.value === 'zh' ? g.zh : g.en,
+    title: g.labels[locale.value] || g.labels.en,
     items: params
       .filter((p) => classifyParamGroup(p.key, p.group) === g.id)
       .map((p) => ({

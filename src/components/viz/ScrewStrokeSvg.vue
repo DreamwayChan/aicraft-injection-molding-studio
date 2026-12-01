@@ -10,7 +10,7 @@ const props = defineProps<{
   previousParams?: Record<string, number>
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 function getNum(key: string): number | undefined {
   const fromParam = props.response.parameters.find((p) => p.key === key)?.value
@@ -118,7 +118,7 @@ const ticks = computed(() => {
           v-if="shotVolumeCm3 !== null"
           class="px-2 py-0.5 rounded bg-[var(--hmi-surface-2)] border border-[var(--hmi-border)] text-[var(--hmi-text-muted)]"
         >
-          {{ locale === 'zh' ? '扫掠容积' : 'Swept Vol' }}:
+          {{ t('sweptVolLabel') }}:
           <strong class="text-[var(--hmi-text)]">{{ shotVolumeCm3 }} cm³</strong>
         </span>
       </div>
@@ -293,7 +293,7 @@ const ticks = computed(() => {
           font-size="10.5"
           class="fill-cyan-700 dark:fill-cyan-200 font-mono-num font-semibold"
         >
-          {{ locale === 'zh' ? '充填行程' : 'FILL STROKE' }} {{ fillStroke }} mm
+          {{ t('fillStrokeSvgLabel') }} {{ fillStroke }} mm
         </text>
 
         <!-- Ruler Axis -->
@@ -340,7 +340,7 @@ const ticks = computed(() => {
     <!-- Bottom Telemetry Strip -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2 pt-2.5 border-t border-[var(--hmi-border)] text-xs font-mono-num">
       <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-[var(--hmi-surface-2)]">
-        <span class="text-[var(--hmi-text-soft)]">{{ locale === 'zh' ? '储料终点 MEL' : 'Shot MEL' }}</span>
+        <span class="text-[var(--hmi-text-soft)]">{{ t('statShotMel') }}</span>
         <span class="font-bold text-amber-500">
           {{ mel }} mm
           <span v-if="melDelta !== null" class="ml-1 text-[10px]" :class="melDelta > 0 ? 'text-emerald-400' : 'text-rose-400'">
@@ -349,7 +349,7 @@ const ticks = computed(() => {
         </span>
       </div>
       <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-[var(--hmi-surface-2)]">
-        <span class="text-[var(--hmi-text-soft)]">{{ locale === 'zh' ? 'V/P 切换' : 'V/P Switch' }}</span>
+        <span class="text-[var(--hmi-text-soft)]">{{ t('statVpSwitch') }}</span>
         <span class="font-bold text-emerald-500">
           {{ vptl }} mm
           <span v-if="vptlDelta !== null" class="ml-1 text-[10px]" :class="vptlDelta > 0 ? 'text-emerald-400' : 'text-rose-400'">
@@ -358,11 +358,11 @@ const ticks = computed(() => {
         </span>
       </div>
       <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-[var(--hmi-surface-2)]">
-        <span class="text-[var(--hmi-text-soft)]">{{ locale === 'zh' ? '有效充填' : 'Fill Stroke' }}</span>
+        <span class="text-[var(--hmi-text-soft)]">{{ t('statFillStroke') }}</span>
         <span class="font-bold text-cyan-500">{{ fillStroke }} mm</span>
       </div>
       <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-[var(--hmi-surface-2)]">
-        <span class="text-[var(--hmi-text-soft)]">{{ locale === 'zh' ? '储后松退' : 'Suck-Back' }}</span>
+        <span class="text-[var(--hmi-text-soft)]">{{ t('statSuckBack') }}</span>
         <span class="font-bold text-[var(--hmi-text)]">{{ ddam }} mm</span>
       </div>
     </div>

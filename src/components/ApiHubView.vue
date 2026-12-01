@@ -5,7 +5,7 @@ import { checkCurrentKey, openKeyModal, studioState } from '../stores/studio'
 import { generateSnippets, normalizeBaseUrl } from '../services/api'
 import { useI18n } from '../i18n'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const copiedKey = ref('')
 
 const snippets = computed(() => {
@@ -39,14 +39,10 @@ async function copyText(id: string, text: string) {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 class="font-display text-lg font-bold text-[var(--hmi-text)] m-0">
-            {{ locale === 'zh' ? 'API 密钥与集成中心' : 'API Connection & Developer Hub' }}
+            {{ t('apiHubTitle') }}
           </h1>
           <p class="text-xs text-[var(--hmi-text-muted)] mt-0.5 mb-0">
-            {{
-              locale === 'zh'
-                ? '管理本地 API Key、实时额度监控，并一键导出当前工况的 cURL / Python / MCP 集成代码。'
-                : 'Manage your local API key, monitor real-time quota, and export live cURL / Python / MCP snippets.'
-            }}
+            {{ t('apiHubSub') }}
           </p>
         </div>
         <button

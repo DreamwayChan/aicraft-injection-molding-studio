@@ -71,7 +71,7 @@ const grouped = computed(() => {
 
   return PARAM_GROUPS_ORDER.map((g) => ({
     id: g.id,
-    title: locale.value === 'zh' ? g.zh : g.en,
+    title: g.labels[locale.value] || g.labels.en,
     items: filtered.filter((p) => p.group === g.id),
   })).filter((g) => g.items.length > 0)
 })

@@ -39,7 +39,7 @@ const pricingUrl = computed(() => `${normalizeBaseUrl(baseInput.value)}/#pricing
 async function handleVerifySave() {
   const ok = await saveAndVerifyKey(keyInput.value, baseInput.value)
   if (ok) {
-    showToast(locale.value === 'zh' ? 'API Key 验证成功，已就绪' : 'API Key verified and ready')
+    showToast(t('toastKeyVerified'))
     studioState.keyModalOpen = false
   }
 }
@@ -53,11 +53,7 @@ async function handleInlineClaim() {
     keyInput.value = res.api_key
     await saveAndVerifyKey(res.api_key, baseInput.value)
     claimedSuccess.value = true
-    showToast(
-      locale.value === 'zh'
-        ? `已成功领取 30 次免费试用 Key 并自动激活！`
-        : `30-call free trial key claimed & activated!`,
-    )
+    showToast(t('toastKeyClaimed'))
     setTimeout(() => {
       studioState.keyModalOpen = false
     }, 900)
@@ -71,7 +67,7 @@ async function handleInlineClaim() {
 function handleDisconnect() {
   disconnectKey()
   keyInput.value = ''
-  showToast(locale.value === 'zh' ? '已清除本地 API Key' : 'API Key disconnected')
+  showToast(t('toastKeyCleared'))
 }
 </script>
 
@@ -213,13 +209,7 @@ function handleDisconnect() {
       <div v-else class="p-5 space-y-3.5">
         <div class="rounded-lg border border-cyan-500/30 bg-cyan-500/10 p-3 flex items-start gap-2.5 text-xs text-[var(--hmi-text)]">
           <ShieldCheck class="w-4 h-4 text-cyan-500 shrink-0 mt-0.5" />
-          <div>
-            {{
-              locale === 'zh'
-                ? '免费领取 30 次完整物理引擎 API 额度（支持首模推荐与缺陷调优，免绑定信用卡，30 天有效）。'
-                : 'Get 30 full physical-engine API calls (first-shot + defect tuning, no credit card required, valid for 30 days).'
-            }}
-          </div>
+          <div>{{ t('claimInfoBanner') }}</div>
         </div>
 
         <template v-if="canInlineClaim">
@@ -245,7 +235,7 @@ function handleDisconnect() {
             v-if="claimedSuccess"
             class="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-500 dark:text-emerald-300 font-semibold"
           >
-            {{ locale === 'zh' ? 'Key 已签发并自动填入保存！' : 'Trial key issued & activated!' }}
+            {{ t('claimSuccessInline') }}
           </div>
 
           <button

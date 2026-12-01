@@ -37,7 +37,7 @@ Most injection molding engineers live on the press controller — not in `curl`,
 | **Dual-Domain Step Profile Chart** | Stroke-domain filling velocity (`IV`) & pressure ceiling (`IP`), glowing V/P divider, time-domain packing stages (`PP × PT`), cooling block (`CT`), and dashed previous-round overlay. |
 | **25-Defect Closed-Loop Tuning** | Visual chip selector across 4 engineering groups (*Filling, Surface, Dimension/Weight, Demolding*), 4 severity levels (`mild / moderate / severe / critical`), and 6 optional machine readings (mold temp, peak pressure, speed, cushion, V/P pos, part weight). |
 | **Explainable Physics Whitebox** | Renders `recommend_thinking` calculation traces, process-window headroom gauges, and per-parameter engineering rationale. |
-| **Shop-Floor & Developer Tools** | A4 **Print Setup Sheet**, **Dark HMI / Blueprint Light** dual theme, **EN / 中文** toggle, **MPa / bar** unit switch, and live **cURL / Python / JSON / MCP** code export. |
+| **Shop-Floor & Developer Tools** | A4 **Print Setup Sheet**, **Dark HMI / Blueprint Light** dual theme, **6 Languages (`EN / 中文 / 日本語 / Deutsch / Español / Tiếng Việt`)**, **MPa / bar** unit switch, and live **cURL / Python / JSON / MCP** code export. |
 
 ---
 

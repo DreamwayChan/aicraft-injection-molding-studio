@@ -131,7 +131,7 @@ function generateFreshJobId() {
               "
               @click="loadShowcaseCase(sc.id, studioState.activeShowcaseStage)"
             >
-              {{ locale === 'zh' ? sc.labelZh : sc.labelEn }}
+              {{ sc.labels[locale] || sc.labels.en }}
             </button>
 
             <div class="inline-flex items-center p-0.5 rounded-md bg-[var(--hmi-surface)] border border-[var(--hmi-border-strong)] ml-1 text-[11px] font-mono-num">
@@ -220,7 +220,7 @@ function generateFreshJobId() {
                   @click="generateFreshJobId"
                 >
                   <RotateCcw class="w-2.5 h-2.5" />
-                  {{ locale === 'zh' ? '新作业号' : 'New ID' }}
+                  {{ t('jobIdNew') }}
                 </button>
               </div>
               <input
@@ -392,12 +392,8 @@ function generateFreshJobId() {
                 {{ studioState.currentRun.phase }} ·
                 {{
                   studioState.currentRun.mode === 'optimize'
-                    ? locale === 'zh'
-                      ? '缺陷调优'
-                      : 'OPTIMIZE'
-                    : locale === 'zh'
-                      ? '首模推荐'
-                      : 'FIRST-SHOT'
+                    ? t('badgeOptimize')
+                    : t('badgeFirstShot')
                 }}
               </span>
               <span class="font-mono-num text-xs font-semibold text-[var(--hmi-text)]">

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { ChevronDown, ChevronRight, Gauge, Sparkles, X } from 'lucide-vue-next'
 import type { DefectLevel, FieldMeasurements, PressureUnit, SelectedDefect } from '../types/aicraft'
-import { DEFECT_BY_CODE, DEFECT_CATEGORIES, DEFECT_DEFINITIONS, type DefectCategory } from '../data/defects'
+import { DEFECT_CATEGORIES, DEFECT_DEFINITIONS, getDefectLabel, type DefectCategory } from '../data/defects'
 import { useI18n } from '../i18n'
 
 const props = defineProps<{
@@ -29,11 +29,11 @@ const filteredDefects = computed(() => {
   return DEFECT_DEFINITIONS.filter((d) => d.category === activeCat.value)
 })
 
-const levels: { id: DefectLevel; en: string; zh: string; cls: string }[] = [
-  { id: 'mild', en: 'Mild', zh: '轻微', cls: 'bg-sky-500/15 text-sky-400 border-sky-500/35' },
-  { id: 'moderate', en: 'Moderate', zh: '中等', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/35' },
-  { id: 'severe', en: 'Severe', zh: '严重', cls: 'bg-orange-500/15 text-orange-400 border-orange-500/35' },
-  { id: 'critical', en: 'Critical', zh: '极重', cls: 'bg-rose-500/15 text-rose-400 border-rose-500/35' },
+const levels: { id: DefectLevel; labelKey: 'severityMild' | 'severityModerate' | 'severitySevere' | 'severityCritical'; cls: string }[] = [
+  { id: 'mild', labelKey: 'severityMild', cls: 'bg-sky-500/15 text-sky-400 border-sky-500/35' },
+  { id: 'moderate', labelKey: 'severityModerate', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/35' },
+  { id: 'severe', labelKey: 'severitySevere', cls: 'bg-orange-500/15 text-orange-400 border-orange-500/35' },
+  { id: 'critical', labelKey: 'severityCritical', cls: 'bg-rose-500/15 text-rose-400 border-rose-500/35' },
 ]
 
 function isSelected(code: string): boolean {
@@ -99,7 +99,7 @@ function updateMeasure(key: keyof FieldMeasurements, raw: string) {
         "
         @click="activeCat = 'hot'"
       >
-        {{ locale === 'zh' ? '高频缺陷' : 'Common' }}
+        {{ t('defectCommon') }}
       </button>
       <button
         v-for="cat in DEFECT_CATEGORIES"
@@ -113,7 +113,7 @@ function updateMeasure(key: keyof FieldMeasurements, raw: string) {
         "
         @click="activeCat = cat.id"
       >
-        {{ locale === 'zh' ? cat.zh : cat.en }}
+        {{ cat.labels[locale] || cat.labels.en }}
       </button>
     </div>
 
@@ -132,7 +132,7 @@ function updateMeasure(key: keyof FieldMeasurements, raw: string) {
         @click="toggleDefect(def.code)"
       >
         <div class="flex items-center justify-between gap-1">
-          <span class="text-xs font-semibold truncate">{{ locale === 'zh' ? def.zh : def.en }}</span>
+          <span class="text-xs font-semibold truncate">{{ def.labels[locale] || def.labels.en }}</span>
           <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="isSelected(def.code) ? 'bg-amber-400' : 'bg-slate-500/30'"></span>
         </div>
         <div class="text-[10px] font-mono-num text-[var(--hmi-text-soft)] truncate mt-0.5">
@@ -151,7 +151,7 @@ function updateMeasure(key: keyof FieldMeasurements, raw: string) {
         <div class="flex items-center justify-between gap-2 mb-1.5">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="text-xs font-semibold text-[var(--hmi-text)] truncate">
-              {{ locale === 'zh' ? DEFECT_BY_CODE[sel.desc]?.zh || sel.desc : DEFECT_BY_CODE[sel.desc]?.en || sel.desc }}
+              {{ getDefectLabel(sel.desc, locale) }}
             </span>
             <span class="text-[10px] font-mono-num text-[var(--hmi-text-soft)]">{{ sel.desc }}</span>
           </div>
@@ -176,7 +176,7 @@ function updateMeasure(key: keyof FieldMeasurements, raw: string) {
             "
             @click="setLevel(sel.desc, lv.id)"
           >
-            {{ locale === 'zh' ? lv.zh : lv.en }}
+            {{ t(lv.labelKey) }}
           </button>
         </div>
       </div>
