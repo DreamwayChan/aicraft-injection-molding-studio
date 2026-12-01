@@ -8,6 +8,7 @@ import {
   studioState,
 } from '../stores/studio'
 import { claimTrialKey, isSameOriginAsApi, normalizeBaseUrl } from '../services/api'
+import { getTrialClaimSource } from '../services/analytics'
 import { useI18n } from '../i18n'
 
 const { t, locale } = useI18n()
@@ -49,7 +50,7 @@ async function handleInlineClaim() {
   claiming.value = true
   claimError.value = ''
   try {
-    const res = await claimTrialKey(baseInput.value, emailInput.value, locale.value)
+    const res = await claimTrialKey(baseInput.value, emailInput.value, locale.value, getTrialClaimSource())
     keyInput.value = res.api_key
     await saveAndVerifyKey(res.api_key, baseInput.value)
     claimedSuccess.value = true

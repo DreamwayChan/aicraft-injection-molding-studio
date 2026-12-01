@@ -28,6 +28,7 @@ import {
   verifyApiKey,
 } from '../services/api'
 import { setLocale } from '../i18n'
+import { captureAttribution, trackStudioEvent } from '../services/analytics'
 
 const SETTINGS_KEY = 'aicraft_studio_settings_v1'
 
@@ -261,8 +262,11 @@ export function makeShowcaseRunRecord(caseId: string, stage: 't1' | 't2'): RunRe
   }
 }
 
-export function loadShowcaseCase(caseId: string, stage: 't1' | 't2' = 't1') {
+export function loadShowcaseCase(caseId: string, stage: 't1' | 't2' = 't1', fromUser = false) {
   const sc = SHOWCASE_CASES.find((c) => c.id === caseId) || SHOWCASE_CASES[0]
+  if (fromUser) {
+    trackStudioEvent('studio_demo_switch', { case: sc.id, stage })
+  }
   studioState.isShowcaseMode = true
   studioState.activeShowcaseId = sc.id
   studioState.activeShowcaseStage = stage
@@ -315,6 +319,11 @@ export async function initStudio() {
   }
 
   studioState.initialized = true
+  captureAttribution()
+  trackStudioEvent('studio_open', {
+    has_key: Boolean(studioState.apiKey.trim()),
+    theme: studioState.theme,
+  })
 
   // Silently verify saved key in background (0 quota cost via GET /v1/me)
   if (studioState.apiKey.trim()) {
@@ -381,6 +390,7 @@ export function selectAssets(partial: {
 export function openKeyModal(tab: 'key' | 'claim' = 'key') {
   studioState.keyModalInitialTab = tab
   studioState.keyModalOpen = true
+  trackStudioEvent('studio_key_modal', { tab })
 }
 
 export async function saveAndVerifyKey(apiKey: string, apiBaseUrl?: string): Promise<boolean> {
@@ -674,5 +684,6 @@ export const effectiveShotWeightPreview = computed(() => {
 export const isPrinting = ref(false)
 export function triggerPrintSetupSheet() {
   if (typeof window === 'undefined') return
+  trackStudioEvent('studio_print_sheet', { mode: studioState.currentRun?.mode || 'first_shot' })
   window.print()
 }

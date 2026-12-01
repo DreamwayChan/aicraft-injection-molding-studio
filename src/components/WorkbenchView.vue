@@ -129,7 +129,7 @@ function generateFreshJobId() {
                   ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-semibold'
                   : 'bg-[var(--hmi-surface)] border-[var(--hmi-border-strong)] text-[var(--hmi-text-muted)] hover:text-[var(--hmi-text)]'
               "
-              @click="loadShowcaseCase(sc.id, studioState.activeShowcaseStage)"
+              @click="loadShowcaseCase(sc.id, studioState.activeShowcaseStage, true)"
             >
               {{ sc.labels[locale] || sc.labels.en }}
             </button>
@@ -139,7 +139,7 @@ function generateFreshJobId() {
                 type="button"
                 class="px-2 py-0.5 rounded cursor-pointer"
                 :class="studioState.activeShowcaseStage === 't1' ? 'bg-cyan-500/20 text-cyan-600 dark:text-cyan-300 font-bold' : 'text-[var(--hmi-text-soft)]'"
-                @click="loadShowcaseCase(studioState.activeShowcaseId, 't1')"
+                @click="loadShowcaseCase(studioState.activeShowcaseId, 't1', true)"
               >
                 {{ t('demoT1Btn') }}
               </button>
@@ -147,7 +147,7 @@ function generateFreshJobId() {
                 type="button"
                 class="px-2 py-0.5 rounded cursor-pointer"
                 :class="studioState.activeShowcaseStage === 't2' ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300 font-bold' : 'text-[var(--hmi-text-soft)]'"
-                @click="loadShowcaseCase(studioState.activeShowcaseId, 't2')"
+                @click="loadShowcaseCase(studioState.activeShowcaseId, 't2', true)"
               >
                 {{ t('demoT2Btn') }}
               </button>

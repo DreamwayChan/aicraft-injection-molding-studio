@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { Check, Code2, Copy, X } from 'lucide-vue-next'
 import { studioState } from '../stores/studio'
 import { generateSnippets } from '../services/api'
+import { trackStudioEvent } from '../services/analytics'
 import { useI18n } from '../i18n'
 
 const { t } = useI18n()
@@ -22,6 +23,7 @@ const activeText = computed(() => snippets.value[activeTab.value])
 async function copyCode() {
   try {
     await navigator.clipboard.writeText(activeText.value)
+    trackStudioEvent('studio_code_export', { format: activeTab.value })
     copied.value = true
     setTimeout(() => {
       copied.value = false
