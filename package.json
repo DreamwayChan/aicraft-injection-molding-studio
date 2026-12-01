@@ -1,0 +1,27 @@
+{
+  "name": "aicraft-studio",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Open-source Industrial HMI workbench for AICraft Injection Molding Process API (First-Shot Physics & Defect Tuning)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc -b && vite build",
+    "build:portable": "vue-tsc -b && vite build --mode portable",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "dexie": "^4.0.11",
+    "lucide-vue-next": "^0.475.0",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.9",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "tailwindcss": "^4.0.9",
+    "typescript": "~5.7.2",
+    "vite": "^6.2.0",
+    "vite-plugin-singlefile": "^2.1.0",
+    "vue-tsc": "^2.2.8"
+  }
+}
