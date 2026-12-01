@@ -372,6 +372,7 @@ export async function claimTrialKey(
   apiBaseUrl: string,
   email: string,
   lang: string,
+  source = 'studio',
 ): Promise<{ api_key: string; quota_limit: number; quota_remaining: number; valid_days: number }> {
   const base = normalizeBaseUrl(apiBaseUrl)
   const sessResp = await fetch(`${base}/v1/demo/session`, { method: 'GET' })
@@ -392,7 +393,7 @@ export async function claimTrialKey(
     },
     body: JSON.stringify({
       email: email.trim(),
-      source: 'studio',
+      source: source || 'studio',
       lang,
       website: '',
     }),
