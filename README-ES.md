@@ -1,0 +1,67 @@
+# AICraft Studio — HMI Open-Source de Procesos de Moldeo por Inyección
+
+<p align="center">
+  <a href="./README.md">English</a> &nbsp;|&nbsp;
+  <a href="./README-CN.md">简体中文</a> &nbsp;|&nbsp;
+  <a href="./README-JA.md">日本語</a> &nbsp;|&nbsp;
+  <a href="./README-DE.md">Deutsch</a> &nbsp;|&nbsp;
+  <strong>Español</strong> &nbsp;|&nbsp;
+  <a href="./README-VI.md">Tiếng Việt</a>
+</p>
+
+[![Studio en Vivo](https://img.shields.io/badge/Live_Studio-aicraft4injection.com%2Fstudio-06b6d4?style=flat-square&logo=googlechrome&logoColor=white)](https://aicraft4injection.com/studio/?lang=es)
+[![Licencia MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](./LICENSE)
+[![Vue 3](https://img.shields.io/badge/Vue_3-TypeScript-3b82f6?style=flat-square&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
+[![6 Idiomas](https://img.shields.io/badge/Idiomas-6_Idiomas-6366f1?style=flat-square)](#visualizaciones-y-funciones-hmi)
+
+> **Un panel HMI industrial de código abierto y sin servidor para cálculo físico de disparo inicial y optimización cerrada de 25 defectos de inyección — impulsado por la [API AICraft](https://aicraft4injection.com/?lang=es).**
+
+![AICraft Studio Industrial HMI](./docs/preview-dark.png)
+
+- **Uso Online (Sin Instalación)**: **[https://aicraft4injection.com/studio/?lang=es](https://aicraft4injection.com/studio/?lang=es)**
+- **30 Llamadas API Gratis (Sin Tarjeta)**: Solicítela dentro de Studio o en **[https://aicraft4injection.com/?lang=es#pricing](https://aicraft4injection.com/?lang=es#pricing)**
+- **HTML Portátil de Un Solo Archivo**: Descargue `AICraft-Studio-Portable.html` en **[Releases](https://github.com/DreamwayChan/aicraft-studio/releases/latest)** y ábralo con doble clic
+- **Servidor MCP para Agentes IA (Claude / Cursor / Glama)**: **[aicraft-mcp-server](https://github.com/DreamwayChan/aicraft-mcp-server)**
+
+---
+
+## ¿Por qué AICraft Studio?
+
+- **Cero Backend y Privacidad 100 % Local**: Sus máquinas, moldes, polímeros e historial `T1 → T2 → T3` se guardan exclusivamente en el **IndexedDB** de su navegador (con copia de seguridad JSON). Su clave API permanece en `localStorage` y se conecta directo por HTTPS.
+- **Demostración Interactiva Inmediata**: Incluye 3 moldes industriales reales (*Consola ABS 2.2 mm*, *Lente Óptica PC 1.8 mm*, *Tapa Pared Fina PP 1.0 mm*) con resultados precalculados de `T1` y ajustes `T2`.
+- **Solo ~15 Campos Físicos Esenciales**: Preconfigurado con **10 resinas de ingeniería** y **5 tonelajes típicos** (80T–450T, hidráulicas y eléctricas).
+
+---
+
+## Visualizaciones y Funciones HMI
+
+| Módulo | Qué Incluye |
+| :--- | :--- |
+| **Esquema de Carrera de Husillo (SVG)** | Muestra `MEL`, etapas `IL0..ILn`, cambio `VPTL`, cojín, descompresión `DDAM` y volumen barrido `cm³`. |
+| **Perfil Térmico de Cilindro y Molde** | Zonas `BT4 → BT1 → NT`, temperatura de molde y colada caliente con deltas `Δ °C`. |
+| **Curva Escalonada Inyección / Compactación** | Velocidad `IV` y presión `IP` por carrera, línea `V/P`, mantenimiento `PP × PT`, enfriamiento `CT` y comparación con la ronda anterior. |
+| **Optimización de 25 Defectos** | Selector visual en 4 categorías, 4 niveles de severidad, 6 lecturas reales de máquina y comparativa Antes → Después. |
+| **Caja Blanca de Física (`recommend_thinking`)** | Traza explicable de cálculo, márgenes de proceso y justificación técnica por parámetro. |
+| **Herramientas de Planta y Dev** | **Hoja de Ajuste A4 imprimible**, tema oscuro/claro, **6 idiomas**, cambio `MPa / bar` y exportación **cURL / Python / JSON / MCP**. |
+
+---
+
+## Inicio Rápido
+
+```bash
+# Desarrollo local
+git clone https://github.com/DreamwayChan/aicraft-studio.git
+cd aicraft-studio
+npm install
+npm run dev
+
+# Autoalojamiento Docker (~22 MB)
+docker build -t aicraft-studio .
+docker run -d -p 8080:80 --name aicraft-studio aicraft-studio
+```
+
+---
+
+## Licencia
+
+Distribuido bajo la [Licencia MIT](./LICENSE).
