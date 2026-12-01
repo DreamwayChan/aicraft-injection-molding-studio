@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Code2,
   Database,
+  ExternalLink,
   Play,
   Printer,
   RotateCcw,
@@ -26,6 +27,9 @@ import {
 } from '../stores/studio'
 import { SHOWCASE_CASES } from '../data/presets'
 import { useI18n } from '../i18n'
+import { GITHUB_STUDIO_URL } from '../constants/links'
+import { trackStudioEvent } from '../services/analytics'
+import GithubIcon from './GithubIcon.vue'
 import ScrewStrokeSvg from './viz/ScrewStrokeSvg.vue'
 import BarrelThermalBar from './viz/BarrelThermalBar.vue'
 import InjectionStepChart from './viz/InjectionStepChart.vue'
@@ -106,6 +110,18 @@ function generateFreshJobId() {
               <Sparkles class="w-3 h-3" />
               {{ t('statusDemo') }}
             </span>
+            <a
+              :href="GITHUB_STUDIO_URL"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[var(--hmi-border-strong)] bg-[var(--hmi-surface)]/80 hover:border-cyan-500/50 text-[10.5px] font-mono-num font-semibold text-[var(--hmi-text-muted)] hover:text-cyan-600 dark:hover:text-cyan-300 transition-colors"
+              :title="t('githubTooltip')"
+              @click="trackStudioEvent('studio_github_click', { location: 'showcase_banner' })"
+            >
+              <GithubIcon class="w-3 h-3" />
+              <span>{{ t('openSourceBadge') }}</span>
+              <ExternalLink class="w-2.5 h-2.5 opacity-75" />
+            </a>
             <h2 class="text-sm font-bold text-[var(--hmi-text)] m-0">
               {{ t('showcaseBannerTitle') }}
             </h2>

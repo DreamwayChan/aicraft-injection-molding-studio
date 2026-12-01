@@ -19,6 +19,9 @@ import {
   toggleTheme,
 } from '../stores/studio'
 import { SUPPORTED_LOCALES, useI18n } from '../i18n'
+import { GITHUB_STUDIO_URL } from '../constants/links'
+import { trackStudioEvent } from '../services/analytics'
+import GithubIcon from './GithubIcon.vue'
 import type { Locale } from '../types/aicraft'
 
 const { t, locale } = useI18n()
@@ -205,6 +208,20 @@ const currentStep = computed(() => {
           </button>
         </div>
       </div>
+
+      <!-- Open-Source GitHub Repository -->
+      <a
+        :href="GITHUB_STUDIO_URL"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="h-7 px-2 rounded-md border border-[var(--hmi-border)] bg-[var(--hmi-surface-2)] hover:border-cyan-500/50 text-[11px] font-mono-num text-[var(--hmi-text-muted)] hover:text-[var(--hmi-text)] inline-flex items-center gap-1.5 transition-colors"
+        :title="t('githubTooltip')"
+        aria-label="GitHub Repository"
+        @click="trackStudioEvent('studio_github_click', { location: 'topbar' })"
+      >
+        <GithubIcon class="w-3.5 h-3.5 shrink-0" />
+        <span class="hidden sm:inline font-medium">GitHub</span>
+      </a>
 
       <!-- Theme Toggle -->
       <button

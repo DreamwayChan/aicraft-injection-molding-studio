@@ -6,6 +6,7 @@ export type StudioAnalyticsEvent =
   | 'studio_key_modal'
   | 'studio_code_export'
   | 'studio_print_sheet'
+  | 'studio_github_click'
 
 interface Attribution {
   source: string

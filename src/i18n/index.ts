@@ -233,6 +233,13 @@ const EN = {
   confidenceLabel: 'Confidence',
   summaryLabel: 'Engine Summary',
   processNoLabel: 'Archive ID',
+  // Open Source / GitHub
+  githubTooltip: 'Open Source on GitHub (MIT) — DreamwayChan/aicraft-studio',
+  openSourceBadge: 'MIT Open Source',
+  openSourceCardTitle: 'Open-Source HMI & Self-Hosting (MIT)',
+  openSourceCardDesc:
+    'Zero-backend Vue 3 workbench — inspect the source, deploy with Docker, or download the single-file offline HTML.',
+  portableHtmlLink: 'Portable Offline HTML',
 } as const
 
 export type MessageKey = keyof typeof EN
@@ -419,6 +426,12 @@ const ZH: MessageDict = {
   confidenceLabel: '置信度',
   summaryLabel: '引擎摘要',
   processNoLabel: '归档编号',
+  githubTooltip: 'GitHub 开源项目 (MIT) — DreamwayChan/aicraft-studio',
+  openSourceBadge: 'MIT 开源',
+  openSourceCardTitle: '开源前端 HMI 与私有化部署 (MIT)',
+  openSourceCardDesc:
+    '零后端 Vue 3 工业工作台 — 可审阅源码、Docker 私有部署，或下载单文件离线 HTML 直接在车间双击打开。',
+  portableHtmlLink: '离线单文件 HTML',
 }
 
 const JA: MessageDict = {
@@ -602,6 +615,12 @@ const JA: MessageDict = {
   confidenceLabel: '信頼度',
   summaryLabel: 'エンジン要約',
   processNoLabel: 'アーカイブ ID',
+  githubTooltip: 'GitHub オープンソース (MIT) — DreamwayChan/aicraft-studio',
+  openSourceBadge: 'MIT オープンソース',
+  openSourceCardTitle: 'オープンソース HMI・セルフホスト (MIT)',
+  openSourceCardDesc:
+    'ゼロバックエンド Vue 3 ワークベンチ — ソース確認、Docker 構築、単一オフライン HTML 版のダウンロードが可能。',
+  portableHtmlLink: 'オフライン単一 HTML',
 }
 
 const DE: MessageDict = {
@@ -785,6 +804,12 @@ const DE: MessageDict = {
   confidenceLabel: 'Vertrauen',
   summaryLabel: 'Zusammenfassung',
   processNoLabel: 'Archiv-ID',
+  githubTooltip: 'Open Source auf GitHub (MIT) — DreamwayChan/aicraft-studio',
+  openSourceBadge: 'MIT Open Source',
+  openSourceCardTitle: 'Open-Source HMI & Self-Hosting (MIT)',
+  openSourceCardDesc:
+    'Zero-Backend Vue-3-Workbench — Quellcode prüfen, per Docker hosten oder die Offline-HTML-Datei herunterladen.',
+  portableHtmlLink: 'Offline-HTML-Version',
 }
 
 const ES: MessageDict = {
@@ -968,6 +993,12 @@ const ES: MessageDict = {
   confidenceLabel: 'Confianza',
   summaryLabel: 'Resumen del Motor',
   processNoLabel: 'ID Archivo',
+  githubTooltip: 'Código Abierto en GitHub (MIT) — DreamwayChan/aicraft-studio',
+  openSourceBadge: 'MIT Código Abierto',
+  openSourceCardTitle: 'HMI de Código Abierto y Autoalojamiento (MIT)',
+  openSourceCardDesc:
+    'Workbench Vue 3 sin backend — inspecciona el código, despliega con Docker o descarga el HTML offline portátil.',
+  portableHtmlLink: 'HTML Offline Portátil',
 }
 
 const VI: MessageDict = {
@@ -1151,6 +1182,12 @@ const VI: MessageDict = {
   confidenceLabel: 'Độ tin cậy',
   summaryLabel: 'Tóm tắt động cơ',
   processNoLabel: 'Mã lưu trữ',
+  githubTooltip: 'Mã nguồn mở trên GitHub (MIT) — DreamwayChan/aicraft-studio',
+  openSourceBadge: 'Mã nguồn mở MIT',
+  openSourceCardTitle: 'HMI Mã Nguồn Mở & Tự Triển Khai (MIT)',
+  openSourceCardDesc:
+    'Workbench Vue 3 không cần backend — xem mã nguồn, chạy bằng Docker hoặc tải bản HTML ngoại tuyến dùng ngay tại xưởng.',
+  portableHtmlLink: 'Bản HTML Ngoại Tuyến',
 }
 
 const MESSAGES: Record<Locale, MessageDict> = {
