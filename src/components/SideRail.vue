@@ -3,6 +3,9 @@ import { Code2, Database, Gauge, History } from 'lucide-vue-next'
 import type { NavTab } from '../types/aicraft'
 import { setActiveTab, studioState } from '../stores/studio'
 import { useI18n } from '../i18n'
+import { GITHUB_STUDIO_URL } from '../constants/links'
+import { trackStudioEvent } from '../services/analytics'
+import GithubIcon from './GithubIcon.vue'
 
 const { t } = useI18n()
 
@@ -41,8 +44,21 @@ const items: { id: NavTab; icon: typeof Gauge; labelKey: 'navWorkbench' | 'navVa
       </span>
     </button>
 
-    <div class="mt-auto text-[9px] font-mono-num text-[var(--hmi-text-soft)] opacity-70">
-      v1.0
+    <div class="mt-auto flex flex-col items-center gap-1.5">
+      <a
+        :href="GITHUB_STUDIO_URL"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--hmi-text-soft)] hover:text-[var(--hmi-text)] hover:bg-black/5 dark:hover:bg-white/5 border border-transparent hover:border-[var(--hmi-border)] transition-colors"
+        :title="t('githubTooltip')"
+        aria-label="AICraft Studio on GitHub"
+        @click="trackStudioEvent('studio_github_click', { location: 'siderail' })"
+      >
+        <GithubIcon class="w-4 h-4" />
+      </a>
+      <div class="text-[9px] font-mono-num text-[var(--hmi-text-soft)] opacity-70">
+        v1.0 · MIT
+      </div>
     </div>
   </aside>
 
