@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+ * AICraft Studio — Precision Industrial HMI Design System
+ * Dual Theme: Dark Graphite HMI (Default) + Engineering Blueprint Light
+ * ========================================================================== */
+:root {
+  --hmi-bg: #f1f5f9;
+  --hmi-bg-subtle: #e2e8f0;
+  --hmi-surface: #ffffff;
+  --hmi-surface-2: #f8fafc;
+  --hmi-surface-elev: #ffffff;
+  --hmi-border: rgba(15, 23, 42, 0.12);
+  --hmi-border-strong: rgba(15, 23, 42, 0.22);
+  --hmi-text: #0f172a;
+  --hmi-text-muted: #475569;
+  --hmi-text-soft: #64748b;
+  --hmi-grid: rgba(15, 23, 42, 0.04);
+  --hmi-accent: #0284c7;
+  --hmi-accent-glow: rgba(2, 132, 199, 0.14);
+  --hmi-amber: #d97706;
+  --hmi-emerald: #059669;
+  --hmi-rose: #e11d48;
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, "PingFang SC", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.dark {
+  --hmi-bg: #070b12;
+  --hmi-bg-subtle: #0c121e;
+  --hmi-surface: #111927;
+  --hmi-surface-2: #162033;
+  --hmi-surface-elev: #1b283f;
+  --hmi-border: rgba(148, 163, 184, 0.14);
+  --hmi-border-strong: rgba(148, 163, 184, 0.26);
+  --hmi-text: #f1f5f9;
+  --hmi-text-muted: #94a3b8;
+  --hmi-text-soft: #64748b;
+  --hmi-grid: rgba(56, 189, 248, 0.035);
+  --hmi-accent: #06b6d4;
+  --hmi-accent-glow: rgba(6, 182, 212, 0.18);
+  --hmi-amber: #f59e0b;
+  --hmi-emerald: #10b981;
+  --hmi-rose: #f43f5e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--hmi-bg);
+  color: var(--hmi-text);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Precision Industrial Micro-Grid Background */
+.hmi-grid-bg {
+  background-color: var(--hmi-bg);
+  background-image:
+    linear-gradient(to right, var(--hmi-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hmi-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Industrial Panel Chrome */
+.hmi-panel {
+  background: var(--hmi-surface);
+  border: 1px solid var(--hmi-border);
+  border-radius: 10px;
+}
+
+.hmi-panel-inset {
+  background: var(--hmi-surface-2);
+  border: 1px solid var(--hmi-border);
+  border-radius: 8px;
+}
+
+/* Crisp Technical Inputs */
+.hmi-input {
+  width: 100%;
+  background: var(--hmi-bg-subtle);
+  border: 1px solid var(--hmi-border-strong);
+  color: var(--hmi-text);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  outline: none;
+}
+
+.hmi-input:focus {
+  border-color: var(--hmi-accent);
+  box-shadow: 0 0 0 2px var(--hmi-accent-glow);
+}
+
+.hmi-input::placeholder {
+  color: var(--hmi-text-soft);
+}
+
+/* Status LED Pulse */
+@keyframes led-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.led-pulse {
+  animation: led-pulse 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Slim Industrial Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}
+
+/* A4 Molding Setup Sheet Print Layout */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  html,
+  body,
+  #app {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+}
