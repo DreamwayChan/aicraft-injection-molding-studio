@@ -4,14 +4,15 @@ import type { Locale } from '../types/aicraft'
 const STORAGE_KEY = 'aicraft_studio_locale'
 
 function detectInitialLocale(): Locale {
+  if (typeof window !== 'undefined') {
+    const q = new URLSearchParams(window.location.search).get('lang')
+    if (q === 'en' || q === 'zh') return q
+  }
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved === 'en' || saved === 'zh') return saved
   } catch {
     // ignore storage restriction
-  }
-  if (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('zh')) {
-    return 'zh'
   }
   return 'en'
 }
