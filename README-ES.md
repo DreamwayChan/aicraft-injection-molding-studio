@@ -1,4 +1,4 @@
-# AICraft Studio — HMI Open-Source de Procesos de Moldeo por Inyección
+# AICraft Studio — Calculadora y HMI Open-Source de Moldeo por Inyección y Manufactura
 
 <p align="center">
   <a href="./README.md">English</a> &nbsp;|&nbsp;
@@ -10,17 +10,18 @@
 </p>
 
 [![Studio en Vivo](https://img.shields.io/badge/Live_Studio-aicraft4injection.com%2Fstudio-06b6d4?style=flat-square&logo=googlechrome&logoColor=white)](https://aicraft4injection.com/studio/?lang=es)
+[![GitHub Stars](https://img.shields.io/github/stars/DreamwayChan/aicraft-injection-molding-studio?style=flat-square&logo=github&color=eab308)](https://github.com/DreamwayChan/aicraft-injection-molding-studio/stargazers)
 [![Licencia MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](./LICENSE)
 [![Vue 3](https://img.shields.io/badge/Vue_3-TypeScript-3b82f6?style=flat-square&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![6 Idiomas](https://img.shields.io/badge/Idiomas-6_Idiomas-6366f1?style=flat-square)](#visualizaciones-y-funciones-hmi)
 
-> **Un panel HMI industrial de código abierto y sin servidor para cálculo físico de disparo inicial y optimización cerrada de 25 defectos de inyección — impulsado por la [API AICraft](https://aicraft4injection.com/?lang=es).**
+> **Un panel HMI industrial de código abierto y sin servidor para moldeo por inyección de plásticos y manufactura inteligente (Industria 4.0) — incluye calculadora física de parámetros de primer disparo (Scientific Molding), hoja de parámetros A4 imprimible y solución de 25 defectos de inyección (tiro corto, rebaba, rechupes, líneas de soldadura, quemaduras, alabeo, ráfagas) mediante la [API AICraft](https://aicraft4injection.com/?lang=es).**
 
 ![AICraft Studio Industrial HMI](./docs/preview-dark.png)
 
 - **Uso Online (Sin Instalación)**: **[https://aicraft4injection.com/studio/?lang=es](https://aicraft4injection.com/studio/?lang=es)**
 - **30 Llamadas API Gratis (Sin Tarjeta)**: Solicítela dentro de Studio o en **[https://aicraft4injection.com/?lang=es#pricing](https://aicraft4injection.com/?lang=es#pricing)**
-- **HTML Portátil de Un Solo Archivo**: Descargue `AICraft-Studio-Portable.html` en **[Releases](https://github.com/DreamwayChan/aicraft-studio/releases/latest)** y ábralo con doble clic
+- **HTML Portátil de Un Solo Archivo**: Descargue `AICraft-Studio-Portable.html` en **[Releases](https://github.com/DreamwayChan/aicraft-injection-molding-studio/releases/latest)** y ábralo con doble clic
 - **Servidor MCP para Agentes IA (Claude / Cursor / Glama)**: **[aicraft-mcp-server](https://github.com/DreamwayChan/aicraft-mcp-server)**
 
 ---
@@ -50,8 +51,8 @@
 
 ```bash
 # Desarrollo local
-git clone https://github.com/DreamwayChan/aicraft-studio.git
-cd aicraft-studio
+git clone https://github.com/DreamwayChan/aicraft-injection-molding-studio.git
+cd aicraft-injection-molding-studio
 npm install
 npm run dev
 

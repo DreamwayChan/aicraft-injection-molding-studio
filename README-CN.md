@@ -1,4 +1,4 @@
-# AICraft Studio — 开源工业风注塑智能工艺工作台 (HMI)
+# AICraft Studio — 开源注塑成型与智能制造工业 HMI 工艺工作台
 
 <p align="center">
   <a href="./README.md">English</a> &nbsp;|&nbsp;
@@ -10,18 +10,19 @@
 </p>
 
 [![在线工作台](https://img.shields.io/badge/在线工作台-aicraft4injection.com%2Fstudio-06b6d4?style=flat-square&logo=googlechrome&logoColor=white)](https://aicraft4injection.com/studio/?lang=zh)
+[![GitHub Stars](https://img.shields.io/github/stars/DreamwayChan/aicraft-injection-molding-studio?style=flat-square&logo=github&color=eab308)](https://github.com/DreamwayChan/aicraft-injection-molding-studio/stargazers)
 [![MIT 协议](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](./LICENSE)
 [![Vue 3](https://img.shields.io/badge/Vue_3-TypeScript-3b82f6?style=flat-square&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![6语支持](https://img.shields.io/badge/界面语言-6_种制造语言-6366f1?style=flat-square)](#核心工业可视化与功能)
 [![零后端架构](https://img.shields.io/badge/架构-零后端_本地优先-f59e0b?style=flat-square)](#架构与数据隐私)
 
-> **一款零后端、本地优先、专为注塑工艺师与试模工程师打造的开源工业风 HMI 工作台。对接 [AICraft 注塑工艺算法 API](https://aicraft4injection.com/?lang=zh)，提供物理首模参数计算与 25 种缺陷闭环调机。**
+> **一款零后端、本地优先、专为塑料注塑工艺师、T1/T2 试模工程师与工业 AI 开发者打造的开源科学注塑（Scientific Molding）HMI 工作台。对接 [AICraft 注塑工艺算法 API](https://aicraft4injection.com/?lang=zh)，提供物理首模参数计算、A4 标准试模成型条件单打印与 25 种注塑缺陷（缺胶/披锋飞边/缩水/熔接痕/困气烧焦/翘曲变形等）闭环调机。**
 
 ![AICraft Studio 工业风 HMI 界面预览](./docs/preview-zh.png)
 
 - **在线零安装使用**：**[https://aicraft4injection.com/studio/?lang=zh](https://aicraft4injection.com/studio/?lang=zh)**
 - **免费领 30 次试用 API Key（免绑卡）**：在工作台弹窗内直接填邮箱秒领，或访问 **[https://aicraft4injection.com/?lang=zh#pricing](https://aicraft4injection.com/?lang=zh#pricing)**
-- **车间双击便携版（单文件 HTML）**：前往 **[Releases](https://github.com/DreamwayChan/aicraft-studio/releases/latest)** 下载 `AICraft-Studio-Portable.html`
+- **车间双击便携版（单文件 HTML）**：前往 **[Releases](https://github.com/DreamwayChan/aicraft-injection-molding-studio/releases/latest)** 下载 `AICraft-Studio-Portable.html`
 - **AI 智能体 MCP 服务端（Claude / Cursor / Glama）**：**[aicraft-mcp-server](https://github.com/DreamwayChan/aicraft-mcp-server)**
 
 ---
@@ -60,12 +61,12 @@
 3. 填入你的模具壁厚、总射重与螺杆直径，立即计算首模并闭环调优缺陷。
 
 ### 2. 单文件便携版（车间电脑双击即用）
-从 [Latest Release](https://github.com/DreamwayChan/aicraft-studio/releases/latest) 下载 `AICraft-Studio-Portable.html`（或本地执行 `npm run build:portable`），双击用 Chrome/Edge 打开即可，无需 Node.js 或任何服务器。
+从 [Latest Release](https://github.com/DreamwayChan/aicraft-injection-molding-studio/releases/latest) 下载 `AICraft-Studio-Portable.html`（或本地执行 `npm run build:portable`），双击用 Chrome/Edge 打开即可，无需 Node.js 或任何服务器。
 
 ### 3. Docker 一行自部署（镜像约 22 MB）
 ```bash
-git clone https://github.com/DreamwayChan/aicraft-studio.git
-cd aicraft-studio
+git clone https://github.com/DreamwayChan/aicraft-injection-molding-studio.git
+cd aicraft-injection-molding-studio
 docker build -t aicraft-studio .
 docker run -d -p 8080:80 --name aicraft-studio aicraft-studio
 ```
@@ -73,8 +74,8 @@ docker run -d -p 8080:80 --name aicraft-studio aicraft-studio
 
 ### 4. 本地源码开发（Vue 3 + TypeScript + Tailwind CSS v4）
 ```bash
-git clone https://github.com/DreamwayChan/aicraft-studio.git
-cd aicraft-studio
+git clone https://github.com/DreamwayChan/aicraft-injection-molding-studio.git
+cd aicraft-injection-molding-studio
 npm install
 npm run dev
 ```

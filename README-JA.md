@@ -1,4 +1,4 @@
-# AICraft Studio — オープンソース射出成形プロセス HMI ワークベンチ
+# AICraft Studio — オープンソース射出成形条件計算＆スマート製造 HMI ワークベンチ
 
 <p align="center">
   <a href="./README.md">English</a> &nbsp;|&nbsp;
@@ -10,17 +10,18 @@
 </p>
 
 [![オンライン版](https://img.shields.io/badge/Live_Studio-aicraft4injection.com%2Fstudio-06b6d4?style=flat-square&logo=googlechrome&logoColor=white)](https://aicraft4injection.com/studio/?lang=ja)
+[![GitHub Stars](https://img.shields.io/github/stars/DreamwayChan/aicraft-injection-molding-studio?style=flat-square&logo=github&color=eab308)](https://github.com/DreamwayChan/aicraft-injection-molding-studio/stargazers)
 [![MIT License](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](./LICENSE)
 [![Vue 3](https://img.shields.io/badge/Vue_3-TypeScript-3b82f6?style=flat-square&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![6言語対応](https://img.shields.io/badge/対応言語-6言語-6366f1?style=flat-square)](#主な産業用-hmi-可視化機能)
 
-> **バックエンド不要・ローカルファーストの射出成形プロセス HMI ワークベンチ。[AICraft 射出成形プロセス API](https://aicraft4injection.com/?lang=ja) と連携し、物理演算による初回ショット条件算出と 25 種の成形不良クローズドループ調整を提供します。**
+> **プラスチック射出成形・スマートマニュファクチャリング向けのバックエンド不要・ローカルファースト産業用 HMI ワークベンチ。[AICraft 射出成形プロセス API](https://aicraft4injection.com/?lang=ja) と連携し、物理演算による初回成形条件算出（サイエンティフィックモールディング）、A4 成形条件表の印刷、および 25 種の成形不良対策（ショートショット、バリ、ヒケ、ウェルドライン、ガス焼け、反り変形、シルバー等）を提供します。**
 
 ![AICraft Studio Industrial HMI](./docs/preview-dark.png)
 
 - **オンライン版（インストール不要）**：**[https://aicraft4injection.com/studio/?lang=ja](https://aicraft4injection.com/studio/?lang=ja)**
 - **無料 30 回トライアル API キー（カード不要）**：Studio 内モーダルまたは **[https://aicraft4injection.com/?lang=ja#pricing](https://aicraft4injection.com/?lang=ja#pricing)** で即時発行
-- **ポータブル単一 HTML 版**：**[Releases](https://github.com/DreamwayChan/aicraft-studio/releases/latest)** から `AICraft-Studio-Portable.html` をダウンロードしてダブルクリック起動
+- **ポータブル単一 HTML 版**：**[Releases](https://github.com/DreamwayChan/aicraft-injection-molding-studio/releases/latest)** から `AICraft-Studio-Portable.html` をダウンロードしてダブルクリック起動
 - **AI エージェント向け MCP サーバー**：**[aicraft-mcp-server](https://github.com/DreamwayChan/aicraft-mcp-server)**
 
 ---
@@ -50,8 +51,8 @@
 
 ```bash
 # ローカル開発起動
-git clone https://github.com/DreamwayChan/aicraft-studio.git
-cd aicraft-studio
+git clone https://github.com/DreamwayChan/aicraft-injection-molding-studio.git
+cd aicraft-injection-molding-studio
 npm install
 npm run dev
 

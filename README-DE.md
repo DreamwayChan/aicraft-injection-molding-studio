@@ -1,4 +1,4 @@
-# AICraft Studio — Open-Source Spritzguss-Prozess-HMI
+# AICraft Studio — Open-Source Spritzguss-Rechner & Industrie-4.0-HMI
 
 <p align="center">
   <a href="./README.md">English</a> &nbsp;|&nbsp;
@@ -10,17 +10,18 @@
 </p>
 
 [![Live Studio](https://img.shields.io/badge/Live_Studio-aicraft4injection.com%2Fstudio-06b6d4?style=flat-square&logo=googlechrome&logoColor=white)](https://aicraft4injection.com/studio/?lang=de)
+[![GitHub Stars](https://img.shields.io/github/stars/DreamwayChan/aicraft-injection-molding-studio?style=flat-square&logo=github&color=eab308)](https://github.com/DreamwayChan/aicraft-injection-molding-studio/stargazers)
 [![MIT License](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](./LICENSE)
 [![Vue 3](https://img.shields.io/badge/Vue_3-TypeScript-3b82f6?style=flat-square&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![6 Sprachen](https://img.shields.io/badge/Sprachen-6_Fertigungssprachen-6366f1?style=flat-square)](#funktionen--hmi-visualisierungen)
 
-> **Eine schlanke, serverlose Open-Source-Industrie-HMI für physikalische Erstschuss-Berechnung und geschlossene 25-Fehler-Prozessoptimierung im Spritzguss — betrieben durch die [AICraft Injection Process API](https://aicraft4injection.com/?lang=de).**
+> **Eine schlanke, serverlose Open-Source-Industrie-HMI für Kunststoff-Spritzguss und Smart Manufacturing — mit physikalischem Erstschuss-Parameterrechner (Scientific Molding), druckbarem A4-Einrichtedatenblatt und geschlossener 25-Spritzgießfehler-Optimierung (Kurzschuss, Grat/Überspritzen, Einfallstellen, Bindenähte, Brenner/Dieseleffekt, Verzug, Schlieren) über die [AICraft Injection Process API](https://aicraft4injection.com/?lang=de).**
 
 ![AICraft Studio Industrial HMI](./docs/preview-dark.png)
 
 - **Sofort online nutzen (ohne Installation)**: **[https://aicraft4injection.com/studio/?lang=de](https://aicraft4injection.com/studio/?lang=de)**
 - **30 Gratis-API-Aufrufe (ohne Kreditkarte)**: Direkt im Studio-Dialog oder unter **[https://aicraft4injection.com/?lang=de#pricing](https://aicraft4injection.com/?lang=de#pricing)** anfordern
-- **Portable Einzeldatei-HTML (für Hallen-PCs)**: `AICraft-Studio-Portable.html` unter **[Releases](https://github.com/DreamwayChan/aicraft-studio/releases/latest)** herunterladen
+- **Portable Einzeldatei-HTML (für Hallen-PCs)**: `AICraft-Studio-Portable.html` unter **[Releases](https://github.com/DreamwayChan/aicraft-injection-molding-studio/releases/latest)** herunterladen
 - **MCP-Server für KI-Agenten**: **[aicraft-mcp-server](https://github.com/DreamwayChan/aicraft-mcp-server)**
 
 ---
@@ -50,8 +51,8 @@
 
 ```bash
 # Lokale Entwicklung
-git clone https://github.com/DreamwayChan/aicraft-studio.git
-cd aicraft-studio
+git clone https://github.com/DreamwayChan/aicraft-injection-molding-studio.git
+cd aicraft-injection-molding-studio
 npm install
 npm run dev
 
