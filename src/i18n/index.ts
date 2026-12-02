@@ -234,7 +234,7 @@ const EN = {
   summaryLabel: 'Engine Summary',
   processNoLabel: 'Archive ID',
   // Open Source / GitHub
-  githubTooltip: 'Open Source on GitHub (MIT) — DreamwayChan/aicraft-studio',
+  githubTooltip: 'Open Source on GitHub (MIT) — DreamwayChan/aicraft-injection-molding-studio',
   openSourceBadge: 'MIT Open Source',
   openSourceCardTitle: 'Open-Source HMI & Self-Hosting (MIT)',
   openSourceCardDesc:
@@ -426,7 +426,7 @@ const ZH: MessageDict = {
   confidenceLabel: '置信度',
   summaryLabel: '引擎摘要',
   processNoLabel: '归档编号',
-  githubTooltip: 'GitHub 开源项目 (MIT) — DreamwayChan/aicraft-studio',
+  githubTooltip: 'GitHub 开源项目 (MIT) — DreamwayChan/aicraft-injection-molding-studio',
   openSourceBadge: 'MIT 开源',
   openSourceCardTitle: '开源前端 HMI 与私有化部署 (MIT)',
   openSourceCardDesc:
@@ -615,7 +615,7 @@ const JA: MessageDict = {
   confidenceLabel: '信頼度',
   summaryLabel: 'エンジン要約',
   processNoLabel: 'アーカイブ ID',
-  githubTooltip: 'GitHub オープンソース (MIT) — DreamwayChan/aicraft-studio',
+  githubTooltip: 'GitHub オープンソース (MIT) — DreamwayChan/aicraft-injection-molding-studio',
   openSourceBadge: 'MIT オープンソース',
   openSourceCardTitle: 'オープンソース HMI・セルフホスト (MIT)',
   openSourceCardDesc:
@@ -804,7 +804,7 @@ const DE: MessageDict = {
   confidenceLabel: 'Vertrauen',
   summaryLabel: 'Zusammenfassung',
   processNoLabel: 'Archiv-ID',
-  githubTooltip: 'Open Source auf GitHub (MIT) — DreamwayChan/aicraft-studio',
+  githubTooltip: 'Open Source auf GitHub (MIT) — DreamwayChan/aicraft-injection-molding-studio',
   openSourceBadge: 'MIT Open Source',
   openSourceCardTitle: 'Open-Source HMI & Self-Hosting (MIT)',
   openSourceCardDesc:
@@ -993,7 +993,7 @@ const ES: MessageDict = {
   confidenceLabel: 'Confianza',
   summaryLabel: 'Resumen del Motor',
   processNoLabel: 'ID Archivo',
-  githubTooltip: 'Código Abierto en GitHub (MIT) — DreamwayChan/aicraft-studio',
+  githubTooltip: 'Código Abierto en GitHub (MIT) — DreamwayChan/aicraft-injection-molding-studio',
   openSourceBadge: 'MIT Código Abierto',
   openSourceCardTitle: 'HMI de Código Abierto y Autoalojamiento (MIT)',
   openSourceCardDesc:
@@ -1182,7 +1182,7 @@ const VI: MessageDict = {
   confidenceLabel: 'Độ tin cậy',
   summaryLabel: 'Tóm tắt động cơ',
   processNoLabel: 'Mã lưu trữ',
-  githubTooltip: 'Mã nguồn mở trên GitHub (MIT) — DreamwayChan/aicraft-studio',
+  githubTooltip: 'Mã nguồn mở trên GitHub (MIT) — DreamwayChan/aicraft-injection-molding-studio',
   openSourceBadge: 'Mã nguồn mở MIT',
   openSourceCardTitle: 'HMI Mã Nguồn Mở & Tự Triển Khai (MIT)',
   openSourceCardDesc:

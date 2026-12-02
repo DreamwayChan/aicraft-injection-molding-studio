@@ -1,4 +1,4 @@
-# AICraft Studio — Giao Diện HMI Mã Nguồn Mở Cho Quy Trình Ép Nhựa
+# AICraft Studio — Phần Mềm Tính Thông Số Ép Nhựa & HMI Sản Xuất Thông Minh Mã Nguồn Mở
 
 <p align="center">
   <a href="./README.md">English</a> &nbsp;|&nbsp;
@@ -10,17 +10,18 @@
 </p>
 
 [![Mở Studio Online](https://img.shields.io/badge/Live_Studio-aicraft4injection.com%2Fstudio-06b6d4?style=flat-square&logo=googlechrome&logoColor=white)](https://aicraft4injection.com/studio/?lang=vi)
+[![GitHub Stars](https://img.shields.io/github/stars/DreamwayChan/aicraft-injection-molding-studio?style=flat-square&logo=github&color=eab308)](https://github.com/DreamwayChan/aicraft-injection-molding-studio/stargazers)
 [![Giấy phép MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](./LICENSE)
 [![Vue 3](https://img.shields.io/badge/Vue_3-TypeScript-3b82f6?style=flat-square&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![6 Ngôn Ngữ](https://img.shields.io/badge/Ngôn_ngữ-6_Ngôn_ngữ-6366f1?style=flat-square)](#tính-năng--biểu-đồ-hmi-công-nghiệp)
 
-> **Bàn làm việc HMI công nghiệp mã nguồn mở, không cần backend, giúp kỹ sư ép nhựa tính nhanh thông số phát bắn đầu tiên (First-Shot) theo vật lý và tối ưu vòng kín 25 lỗi khuôn — vận hành bởi [AICraft Injection Process API](https://aicraft4injection.com/?lang=vi).**
+> **Bàn làm việc HMI công nghiệp mã nguồn mở, không cần backend cho ngành ép phun nhựa và sản xuất thông minh (Smart Manufacturing) — tích hợp công cụ tính thông số thử khuôn T1 theo vật lý (Scientific Molding), in phiếu cài đặt máy ép nhựa A4 và xử lý vòng kín 25 lỗi ép nhựa (thiếu liệu/short shot, ba via/flash, rút lõm, đường hàn, cháy khí, cong vênh, sọc bạc) qua [AICraft Injection Process API](https://aicraft4injection.com/?lang=vi).**
 
 ![AICraft Studio Industrial HMI](./docs/preview-dark.png)
 
 - **Dùng trực tuyến (Không cần cài đặt)**: **[https://aicraft4injection.com/studio/?lang=vi](https://aicraft4injection.com/studio/?lang=vi)**
 - **Nhận 30 lượt API miễn phí (Không cần thẻ)**: Nhập email ngay trong Studio hoặc tại **[https://aicraft4injection.com/?lang=vi#pricing](https://aicraft4injection.com/?lang=vi#pricing)**
-- **Bản HTML di động cho máy tính xưởng**: Tải `AICraft-Studio-Portable.html` tại **[Releases](https://github.com/DreamwayChan/aicraft-studio/releases/latest)** và nhấp đúp để mở ngay
+- **Bản HTML di động cho máy tính xưởng**: Tải `AICraft-Studio-Portable.html` tại **[Releases](https://github.com/DreamwayChan/aicraft-injection-molding-studio/releases/latest)** và nhấp đúp để mở ngay
 - **Máy chủ MCP cho AI Agent (Claude / Cursor / Glama)**: **[aicraft-mcp-server](https://github.com/DreamwayChan/aicraft-mcp-server)**
 
 ---
@@ -50,8 +51,8 @@
 
 ```bash
 # Chạy cục bộ (Vue 3 + TypeScript + Tailwind CSS v4)
-git clone https://github.com/DreamwayChan/aicraft-studio.git
-cd aicraft-studio
+git clone https://github.com/DreamwayChan/aicraft-injection-molding-studio.git
+cd aicraft-injection-molding-studio
 npm install
 npm run dev
 

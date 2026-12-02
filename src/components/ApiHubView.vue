@@ -136,7 +136,7 @@ async function copyText(id: string, text: string) {
             @click="trackStudioEvent('studio_github_click', { location: 'api_hub_studio' })"
           >
             <GithubIcon class="w-3.5 h-3.5" />
-            <span>DreamwayChan/aicraft-studio</span>
+            <span>DreamwayChan/aicraft-injection-molding-studio</span>
             <ExternalLink class="w-3 h-3 opacity-70" />
           </a>
           <a

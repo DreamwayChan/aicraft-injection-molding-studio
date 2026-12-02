@@ -1,4 +1,4 @@
-# AICraft Studio — Open-Source Injection Molding Process HMI
+# AICraft Studio — Open-Source Injection Molding & Smart Manufacturing HMI Workbench
 
 <p align="center">
   <strong>English</strong> &nbsp;|&nbsp;
@@ -10,18 +10,19 @@
 </p>
 
 [![Live Studio](https://img.shields.io/badge/Live_Studio-aicraft4injection.com%2Fstudio-06b6d4?style=flat-square&logo=googlechrome&logoColor=white)](https://aicraft4injection.com/studio/)
+[![GitHub Stars](https://img.shields.io/github/stars/DreamwayChan/aicraft-injection-molding-studio?style=flat-square&logo=github&color=eab308)](https://github.com/DreamwayChan/aicraft-injection-molding-studio/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](./LICENSE)
 [![Vue 3](https://img.shields.io/badge/Vue_3-TypeScript-3b82f6?style=flat-square&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![Languages](https://img.shields.io/badge/UI_Languages-EN%20%7C%20ZH%20%7C%20JA%20%7C%20DE%20%7C%20ES%20%7C%20VI-6366f1?style=flat-square)](#industrial-hmi-visualizations--features)
 [![Zero Backend](https://img.shields.io/badge/Architecture-Zero--Backend_Local--First-f59e0b?style=flat-square)](#architecture--privacy)
 
-> **An open-source, zero-backend Industrial HMI workbench for scientific injection molding first-shot process calculation and 25-defect closed-loop optimization — powered by the [AICraft Injection Process API](https://aicraft4injection.com).**
+> **An open-source, zero-backend Industrial HMI workbench for plastic injection molding and smart manufacturing — featuring a physics-based Scientific Molding first-shot calculator, printable A4 press setup sheets, and 25-defect closed-loop process optimization powered by the [AICraft Injection Process API](https://aicraft4injection.com).**
 
 ![AICraft Studio Industrial HMI](./docs/preview-dark.png)
 
 - **Instant Online Workbench (Zero Install)**: **[https://aicraft4injection.com/studio/](https://aicraft4injection.com/studio/)**
 - **Free 30-Call Trial API Key (No Credit Card)**: Claim directly inside the Studio modal or at **[https://aicraft4injection.com/#pricing](https://aicraft4injection.com/#pricing)**
-- **Single-File Portable HTML (Double-Click to Run)**: Download `AICraft-Studio-Portable.html` from **[Releases](https://github.com/DreamwayChan/aicraft-studio/releases/latest)**
+- **Single-File Portable HTML (Double-Click to Run)**: Download `AICraft-Studio-Portable.html` from **[Releases](https://github.com/DreamwayChan/aicraft-injection-molding-studio/releases/latest)**
 - **MCP Server for AI Agents (Claude / Cursor / Glama)**: **[aicraft-mcp-server](https://github.com/DreamwayChan/aicraft-mcp-server)**
 
 ---
@@ -47,7 +48,21 @@ Most injection molding engineers work at the press controller — not in `curl`,
 | **Dual-Domain Step Profile Chart** | Stroke-domain filling velocity (`IV`) & pressure ceiling (`IP`), glowing V/P divider, time-domain packing stages (`PP × PT`), cooling block (`CT`), and dashed previous-round overlay. |
 | **25-Defect Closed-Loop Tuning** | Visual chip selector across 4 engineering groups (*Filling, Surface, Dimension/Weight, Demolding*), 4 severity levels (`mild / moderate / severe / critical`), and 6 optional machine readings (mold temp, peak pressure, speed, cushion, V/P pos, part weight). |
 | **Explainable Physics Whitebox** | Renders `recommend_thinking` calculation traces, process-window headroom gauges, and per-parameter engineering rationale. |
-| **Shop-Floor & Developer Tools** | A4 **Print Setup Sheet**, **Dark HMI / Blueprint Light** dual theme, **6 Languages (`English / Chinese / Japanese / German / Spanish / Vietnamese`)**, **MPa / bar** unit switch, and live **cURL / Python / JSON / MCP** code export. |
+| **Shop-Floor & Developer Tools** | A4 **Print Injection Molding Setup Sheet**, **Dark HMI / Blueprint Light** dual theme, **6 Languages (`English / Chinese / Japanese / German / Spanish / Vietnamese`)**, **MPa / bar** unit switch, and live **cURL / Python / JSON / MCP** code export. |
+
+---
+
+## Supported Plastics, Molding Defects & Smart Manufacturing Use Cases
+
+Built for **plastic injection molding process engineers, mold trial (T0/T1/T2) technicians, toolmakers, and Industry 4.0 / IIoT automation builders**:
+
+- **25 Injection Molding Defects Covered (Closed-Loop Troubleshooting)**:
+  - *Filling & Venting*: **Short Shot**, **Flash (Burrs)**, **Burn Marks (Gas Traps / Diesel Effect)**, **Jetting**, **Hesitation / Flow Marks**
+  - *Surface & Optical Appearance*: **Sink Marks**, **Weld Line (Knit Line)**, **Silver Streaks (Moisture / Splay)**, **Glass Fiber Exposure**, **Gloss Differential**, **Black Specs**, **Color Streaks**, **Delamination (Peeling)**, **Cold Slug**, **Blush / Gate Halo**
+  - *Dimensional, Weight & Structural*: **Warpage (Part Deformation)**, **Shrinkage / Underweight**, **Overpacking / Overweight**, **Internal Voids (Vacuum Bubbles)**, **Brittleness / Stress Cracking**
+  - *Demolding & Cycle Stability*: **Part Sticking (Cavity / Core)**, **Ejector Pin Marks / Whitening**, **Sprue Sticking**, **Stringing / Drooling**, **Screw Recovery Instability**
+- **Engineering Thermoplastics & Elastomers**: Pre-configured melt density, barrel/nozzle thermal windows, and mold temperature profiles for `PP`, `ABS`, `PC`, `PC+ABS`, `PA6` (Nylon 6), `PA66` (Nylon 66 + GF), `POM` (Acetal), `PMMA` (Acrylic), `PBT`, and `PE-HD` (HDPE) — plus custom polymer support.
+- **Lightweight MES / SCADA / Excel Setup Sheet Alternative**: Run offline-friendly trial archives on shop-floor HMI terminals without deploying heavy Java/SQL manufacturing execution systems, or export live payloads directly into **Claude, Cursor, n8n, Dify, Coze, and ChatGPT Actions** via [aicraft-mcp-server](https://github.com/DreamwayChan/aicraft-mcp-server).
 
 ---
 
@@ -60,12 +75,12 @@ Open **[https://aicraft4injection.com/studio/](https://aicraft4injection.com/stu
 3. Enter your own mold wall thickness, shot weight, and screw diameter → compute physical first-shot settings & tune defects.
 
 ### 2. Portable Single-File HTML (Shop-Floor PCs)
-Download `AICraft-Studio-Portable.html` from the [Latest Release](https://github.com/DreamwayChan/aicraft-studio/releases/latest) (or build it yourself with `npm run build:portable`) and double-click it in Chrome or Edge — no Node.js, Docker, or web server needed.
+Download `AICraft-Studio-Portable.html` from the [Latest Release](https://github.com/DreamwayChan/aicraft-injection-molding-studio/releases/latest) (or build it yourself with `npm run build:portable`) and double-click it in Chrome or Edge — no Node.js, Docker, or web server needed.
 
 ### 3. Docker Self-Hosting (~22 MB Image)
 ```bash
-git clone https://github.com/DreamwayChan/aicraft-studio.git
-cd aicraft-studio
+git clone https://github.com/DreamwayChan/aicraft-injection-molding-studio.git
+cd aicraft-injection-molding-studio
 docker build -t aicraft-studio .
 docker run -d -p 8080:80 --name aicraft-studio aicraft-studio
 ```
@@ -73,8 +88,8 @@ Open `http://localhost:8080`.
 
 ### 4. Local Development (Vue 3 + TypeScript + Tailwind CSS v4)
 ```bash
-git clone https://github.com/DreamwayChan/aicraft-studio.git
-cd aicraft-studio
+git clone https://github.com/DreamwayChan/aicraft-injection-molding-studio.git
+cd aicraft-injection-molding-studio
 npm install
 npm run dev
 ```

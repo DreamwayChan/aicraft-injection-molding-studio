@@ -2,7 +2,35 @@
   "name": "aicraft-studio",
   "version": "1.0.0",
   "private": false,
-  "description": "Open-source Industrial HMI workbench for AICraft Injection Molding Process API (First-Shot Physics & Defect Tuning)",
+  "license": "MIT",
+  "description": "Open-source Injection Molding & Smart Manufacturing HMI Workbench — Scientific Molding First-Shot Calculator, Printable A4 Setup Sheet & 25-Defect Closed-Loop Process Optimization (Local-First Vue 3)",
+  "homepage": "https://aicraft4injection.com/studio/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DreamwayChan/aicraft-injection-molding-studio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DreamwayChan/aicraft-injection-molding-studio/issues"
+  },
+  "keywords": [
+    "injection-molding",
+    "scientific-molding",
+    "manufacturing",
+    "smart-manufacturing",
+    "industry-40",
+    "industrial-hmi",
+    "process-optimization",
+    "plastics",
+    "moulding",
+    "setup-sheet",
+    "scada",
+    "iiot",
+    "local-first",
+    "indexeddb",
+    "mcp",
+    "vue3",
+    "typescript"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",
