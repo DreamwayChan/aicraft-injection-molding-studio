@@ -4,8 +4,10 @@ import type {
   KeyStatusInfo,
   MachineAsset,
   MoldAsset,
+  OptimizationObjective,
   PolymerAsset,
   PressureUnit,
+  QualityGuardrail,
   SelectedDefect,
   TrialPhase,
 } from '../types/aicraft'
@@ -77,6 +79,8 @@ export function buildFirstShotPayload(params: {
   polymer: PolymerAsset
   pressureUnit: PressureUnit
   phase?: TrialPhase
+  maxCycleTimeS?: number
+  qualityGuardrails?: QualityGuardrail[]
   overrides?: {
     product_ave_thickness?: number
     injector_screw_diameter_mm?: number
@@ -86,7 +90,17 @@ export function buildFirstShotPayload(params: {
     actual_mould_temp?: number
   }
 }): Record<string, unknown> {
-  const { jobId, machine, mold, polymer, pressureUnit, phase = 'T1', overrides = {} } = params
+  const {
+    jobId,
+    machine,
+    mold,
+    polymer,
+    pressureUnit,
+    phase = 'T1',
+    maxCycleTimeS,
+    qualityGuardrails,
+    overrides = {},
+  } = params
 
   const polymerBody = cleanObject({
     polymer_abbreviation: polymer.polymer_abbreviation,
@@ -104,6 +118,9 @@ export function buildFirstShotPayload(params: {
     drying_time_h: polymer.drying_time_h,
     filler: polymer.filler,
     filler_percentage: polymer.filler_percentage,
+    flame_retardant_ul94: polymer.flame_retardant_ul94,
+    regrind_percent: polymer.regrind_percent,
+    masterbatch_percent: polymer.masterbatch_percent,
   })
 
   const moldBody = cleanObject({
@@ -122,8 +139,22 @@ export function buildFirstShotPayload(params: {
     gate_type: mold.gate_type,
     gate_num: mold.gate_num,
     hot_runner_num: mold.hot_runner_num,
+    hot_runner_zones: mold.hot_runner_zones,
     valve_num: mold.valve_num,
+    valve_gate_mode: mold.valve_gate_mode,
     inject_cycle_require: mold.inject_cycle_require,
+    product_length_mm: mold.product_length_mm,
+    product_width_mm: mold.product_width_mm,
+    product_height_mm: mold.product_height_mm,
+    mold_structure: mold.mold_structure,
+    mold_flow_balance: mold.mold_flow_balance,
+    venting_condition: mold.venting_condition,
+    appearance_grade: mold.appearance_grade,
+    part_features: mold.part_features?.length ? mold.part_features : undefined,
+    has_slider: mold.has_slider,
+    has_lifter: mold.has_lifter,
+    has_core_pull: mold.has_core_pull,
+    mold_ejector_stroke_mm: mold.mold_ejector_stroke_mm,
   })
 
   const injectorBody = cleanObject({
@@ -146,6 +177,13 @@ export function buildFirstShotPayload(params: {
     machine_type: machine.machine_type,
     machine_clamp_force_ton: overrides.machine_clamp_force_ton ?? machine.machine_clamp_force_ton,
     power_method: machine.power_method,
+    max_opening_stroke_mm: machine.max_opening_stroke_mm,
+    max_closing_speed_mm_s: machine.max_closing_speed_mm_s,
+    max_opening_speed_mm_s: machine.max_opening_speed_mm_s,
+    max_ejection_stroke_mm: machine.max_ejection_stroke_mm,
+    max_ejection_speed_mm_s: machine.max_ejection_speed_mm_s,
+    max_ejection_force_kn: machine.max_ejection_force_kn,
+    max_plasticizing_g_s: machine.max_plasticizing_g_s,
     pressure_unit: pressureUnit,
     velocity_unit: 'mm/s',
     position_unit: 'mm',
@@ -164,6 +202,8 @@ export function buildFirstShotPayload(params: {
     position_unit: 'mm',
     target_shot_weight_g: effectiveShot,
     actual_mould_temp: overrides.actual_mould_temp,
+    max_cycle_time_s: maxCycleTimeS,
+    quality_guardrails: qualityGuardrails?.length ? qualityGuardrails : undefined,
     polymer: polymerBody,
     mold: moldBody,
     machine: machineBody,
@@ -199,6 +239,9 @@ export function buildOptimizePayload(params: {
   previousResponse?: EngineResponse | null
   useArchiveLink?: boolean
   defects: SelectedDefect[]
+  optimizationObjective?: OptimizationObjective
+  maxCycleTimeS?: number
+  qualityGuardrails?: QualityGuardrail[]
   measurements?: FieldMeasurements
   machine: MachineAsset
   mold: MoldAsset
@@ -212,6 +255,9 @@ export function buildOptimizePayload(params: {
     previousResponse,
     useArchiveLink,
     defects,
+    optimizationObjective = 'defect_elimination',
+    maxCycleTimeS,
+    qualityGuardrails,
     measurements = {},
     machine,
     mold,
@@ -226,6 +272,9 @@ export function buildOptimizePayload(params: {
     pressure_unit: pressureUnit,
     velocity_unit: 'mm/s',
     position_unit: 'mm',
+    optimization_objective: optimizationObjective,
+    max_cycle_time_s: maxCycleTimeS,
+    quality_guardrails: qualityGuardrails?.length ? qualityGuardrails : undefined,
     defect_info: defects.map((d) =>
       cleanObject({
         desc: d.desc,
@@ -247,6 +296,9 @@ export function buildOptimizePayload(params: {
       melt_density: polymer.melt_density,
       recommend_mold_temperature: polymer.recommend_mold_temperature,
       shrinkage_percent: polymer.shrinkage_percent,
+      flame_retardant_ul94: polymer.flame_retardant_ul94,
+      regrind_percent: polymer.regrind_percent,
+      masterbatch_percent: polymer.masterbatch_percent,
     }),
     mold: cleanObject({
       mold_no: mold.mold_no,
@@ -254,6 +306,15 @@ export function buildOptimizePayload(params: {
       product_max_length: mold.product_max_length,
       cavity_num: mold.cavity_num,
       gate_thickness: mold.gate_thickness,
+      runner_type: mold.runner_type,
+      hot_runner_num: mold.hot_runner_num,
+      hot_runner_zones: mold.hot_runner_zones,
+      valve_num: mold.valve_num,
+      valve_gate_mode: mold.valve_gate_mode,
+      appearance_grade: mold.appearance_grade,
+      part_features: mold.part_features?.length ? mold.part_features : undefined,
+      mold_flow_balance: mold.mold_flow_balance,
+      venting_condition: mold.venting_condition,
     }),
     machine: cleanObject({
       machine_clamp_force_ton: machine.machine_clamp_force_ton,
@@ -275,7 +336,14 @@ export function buildOptimizePayload(params: {
   // Always include complete current_params when available so even stateless / showcase
   // baselines optimize seamlessly without losing ML0 / MEL / VPTL.
   if (previousResponse) {
-    const flat = extractCurrentFlatParams(previousResponse)
+    const rawFlat = extractCurrentFlatParams(previousResponse)
+    const derivedMotionRe = /^(CLAMP_TON|CYCLE_TIME|DOSING_TIME|CL_|OP_|EJ_|HR_|HR\d+|VG_)/
+    const flat: Record<string, number> = {}
+    for (const [k, v] of Object.entries(rawFlat)) {
+      if (!derivedMotionRe.test(k)) {
+        flat[k] = v
+      }
+    }
     if (Object.keys(flat).length > 0) {
       body.current_params = flat
     }

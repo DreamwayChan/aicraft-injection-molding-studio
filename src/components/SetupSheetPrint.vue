@@ -1,28 +1,57 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { HotRunnerSchedule, ToleranceBands } from '../types/aicraft'
 import { activeMachine, activeMold, activePolymer, studioState } from '../stores/studio'
 import { useI18n } from '../i18n'
-import { PARAM_GROUPS_ORDER, classifyParamGroup, getParamLabel, normalizeUnitDisplay } from '../data/paramCatalog'
+import {
+  PARAM_GROUPS_ORDER,
+  classifyParamGroup,
+  formatParamTolerance,
+  getParamLabel,
+  normalizeUnitDisplay,
+} from '../data/paramCatalog'
 
 const { t, locale } = useI18n()
 
 const run = computed(() => studioState.currentRun)
 
+const tolBands = computed<ToleranceBands | null>(() => {
+  const resp = run.value?.response
+  if (!resp) return null
+  if (resp.tolerance_bands) return resp.tolerance_bands
+  const raw = resp.data?.tolerance_bands
+  return raw && typeof raw === 'object' ? (raw as ToleranceBands) : null
+})
+
+const hrSchedule = computed<HotRunnerSchedule | null>(() => {
+  const resp = run.value?.response
+  if (!resp) return null
+  if (resp.hot_runner_schedule) return resp.hot_runner_schedule
+  const raw = resp.data?.hot_runner_schedule
+  return raw && typeof raw === 'object' ? (raw as HotRunnerSchedule) : null
+})
+
 const grouped = computed(() => {
   if (!run.value) return []
   const params = run.value.response.parameters || []
-  return PARAM_GROUPS_ORDER.map((g) => ({
-    id: g.id,
-    title: g.labels[locale.value] || g.labels.en,
-    items: params
-      .filter((p) => classifyParamGroup(p.key, p.group) === g.id)
-      .map((p) => ({
-        key: p.key,
-        label: getParamLabel(p.key, locale.value, p.name),
-        value: typeof p.value === 'number' ? Number(p.value.toFixed(2)) : p.value,
-        unit: normalizeUnitDisplay(p.unit || ''),
-      })),
-  })).filter((g) => g.items.length > 0)
+  const skipDedicatedHrGroups = Boolean(hrSchedule.value && hrSchedule.value.zones_count > 0)
+  return PARAM_GROUPS_ORDER.filter(
+    (g) => !(skipDedicatedHrGroups && (g.id === 'hot_runner' || g.id === 'valve_gate')),
+  )
+    .map((g) => ({
+      id: g.id,
+      title: g.labels[locale.value] || g.labels.en,
+      items: params
+        .filter((p) => classifyParamGroup(p.key, p.group) === g.id)
+        .map((p) => ({
+          key: p.key,
+          label: getParamLabel(p.key, locale.value, p.name),
+          value: typeof p.value === 'number' ? Number(p.value.toFixed(2)) : p.value,
+          unit: normalizeUnitDisplay(p.unit || ''),
+          tol: formatParamTolerance(p.key, tolBands.value),
+        })),
+    }))
+    .filter((g) => g.items.length > 0)
 })
 </script>
 
@@ -39,6 +68,9 @@ const grouped = computed(() => {
       <div class="text-right font-mono text-[11px]">
         <div><strong>JOB:</strong> {{ run.jobId }}</div>
         <div><strong>DATE:</strong> {{ new Date(run.createdAt).toLocaleString() }}</div>
+        <div v-if="tolBands" class="text-[10px] font-bold text-slate-700">
+          {{ tolBands.grade_tier === 'precision_optical' ? t('tolPrecisionBadge') : t('tolStandardBadge') }}
+        </div>
       </div>
     </div>
 
@@ -49,6 +81,7 @@ const grouped = computed(() => {
         <div class="font-semibold">{{ run.machineLabel }}</div>
         <div class="text-slate-600">
           Stroke: {{ activeMachine?.injector_max_injection_stroke_mm ?? '-' }} mm ·
+          Open: {{ activeMachine?.max_opening_stroke_mm ?? '-' }} mm ·
           Zones: {{ activeMachine?.machine_barrel_temperature_stage ?? 5 }}
         </div>
       </div>
@@ -58,6 +91,9 @@ const grouped = computed(() => {
         <div class="text-slate-600">
           Wall: {{ activeMold?.product_ave_thickness ?? '-' }} mm ·
           Shot: {{ activeMold?.target_shot_weight_g ?? '-' }} g
+          <template v-if="activeMold?.product_length_mm">
+            · {{ activeMold.product_length_mm }}×{{ activeMold.product_width_mm ?? '-' }}×{{ activeMold.product_height_mm ?? '-' }} mm
+          </template>
         </div>
       </div>
       <div>
@@ -89,9 +125,85 @@ const grouped = computed(() => {
               <td class="py-0.5 text-right font-mono font-bold">
                 {{ item.value }} <span class="font-normal text-slate-500">{{ item.unit }}</span>
               </td>
+              <td v-if="tolBands" class="py-0.5 pl-1.5 text-right font-mono text-[10px] text-slate-500 w-14">
+                {{ item.tol || '' }}
+              </td>
             </tr>
           </tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- P1-3: Hot Runner Multi-Zone Matrix & Sequential Valve Gate Timing -->
+    <div v-if="hrSchedule && hrSchedule.zones_count > 0" class="mt-3 grid grid-cols-1 gap-2 break-inside-avoid">
+      <div class="border border-slate-300 rounded p-2">
+        <div class="flex items-center justify-between border-b border-slate-300 pb-1 mb-1.5">
+          <span class="font-bold uppercase text-[10px] tracking-wider">
+            {{ t('hrScheduleTitle') }} ({{ hrSchedule.zones_count }} Zones · {{ hrSchedule.tip_type.toUpperCase() }})
+          </span>
+          <span class="font-mono text-[10.5px]">
+            <strong>{{ t('hrManifoldLabel') }}:</strong> {{ hrSchedule.manifold_temp_c }}°C ·
+            <strong>{{ t('hrDropLabel') }}:</strong> {{ hrSchedule.drop_temp_c }}°C
+            <template v-if="tolBands"> (±{{ tolBands.hot_runner_temp_tol_c }}°C)</template>
+          </span>
+        </div>
+        <div class="grid grid-cols-8 gap-1 font-mono text-[10.5px]">
+          <div
+            v-for="(lbl, idx) in hrSchedule.zone_labels"
+            :key="lbl"
+            class="border border-slate-200 rounded px-1.5 py-0.5 flex items-center justify-between bg-slate-50"
+          >
+            <span class="font-bold">{{ lbl }}</span>
+            <span>{{ hrSchedule.zone_temps_c[idx] }}°C</span>
+          </div>
+        </div>
+      </div>
+
+      <div
+        v-if="hrSchedule.valve_count > 0 && hrSchedule.valve_open_mm?.length"
+        class="border border-slate-300 rounded p-2"
+      >
+        <div class="font-bold uppercase text-[10px] tracking-wider border-b border-slate-300 pb-1 mb-1">
+          {{ t('valveScheduleTitle') }} ({{ hrSchedule.valve_mode?.toUpperCase() || 'SYNC' }})
+        </div>
+        <table class="w-full text-[10.5px] font-mono border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-left text-slate-600">
+              <th class="py-0.5">Gate</th>
+              <th class="py-0.5 text-right">{{ t('valveOpenCol') }}</th>
+              <th class="py-0.5 text-right">{{ t('valveCloseCol') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="(vlbl, idx) in hrSchedule.valve_labels || []"
+              :key="vlbl"
+              class="border-b border-slate-100 last:border-0"
+            >
+              <td class="py-0.5 font-bold">{{ vlbl }}</td>
+              <td class="py-0.5 text-right">{{ hrSchedule.valve_open_mm?.[idx] ?? '-' }} mm</td>
+              <td class="py-0.5 text-right">{{ hrSchedule.valve_close_s?.[idx] ?? '-' }} s</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Controlled-Trial Rollback Box (when present on optimize sheet) -->
+    <div
+      v-if="run.response.thinking?.trial_contract"
+      class="mt-3 p-2 border border-slate-400 rounded bg-slate-50 text-[10.5px] break-inside-avoid space-y-1"
+    >
+      <div class="font-bold uppercase tracking-wider">
+        {{ t('trialContractTitle') }} ({{ run.response.thinking.trial_contract.status }})
+      </div>
+      <div v-if="run.response.thinking.trial_contract.stop_conditions?.length">
+        <strong>{{ t('trialStopTitle') }}:</strong>
+        {{ run.response.thinking.trial_contract.stop_conditions.slice(0, 2).join(' ') }}
+      </div>
+      <div>
+        <strong>{{ t('trialRollbackTitle') }}:</strong>
+        {{ run.response.thinking.trial_contract.rollback_summary }}
       </div>
     </div>
 

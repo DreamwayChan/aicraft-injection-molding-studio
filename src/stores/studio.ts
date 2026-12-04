@@ -6,8 +6,10 @@ import type {
   MachineAsset,
   MoldAsset,
   NavTab,
+  OptimizationObjective,
   PolymerAsset,
   PressureUnit,
+  QualityGuardrail,
   RunRecord,
   SelectedDefect,
   ThemeMode,
@@ -126,8 +128,11 @@ export const studioState = reactive({
     machine_clamp_force_ton: undefined as number | undefined,
   },
 
-  // Defect tuning state
+  // Defect & Multi-objective tuning state
   selectedDefects: [] as SelectedDefect[],
+  optimizationObjective: 'defect_elimination' as OptimizationObjective,
+  maxCycleTimeS: undefined as number | undefined,
+  qualityGuardrails: [] as QualityGuardrail[],
   measurements: {} as FieldMeasurements,
 
   // Current displayed calculation
@@ -281,6 +286,9 @@ export function loadShowcaseCase(caseId: string, stage: 't1' | 't2' = 't1', from
     machine_clamp_force_ton: undefined,
   }
   studioState.selectedDefects = stage === 't2' ? sc.optimizeDefects.map((d) => ({ ...d })) : []
+  studioState.optimizationObjective = 'defect_elimination'
+  studioState.maxCycleTimeS = undefined
+  studioState.qualityGuardrails = []
   studioState.currentRun = makeShowcaseRunRecord(sc.id, stage)
   studioState.calcError = ''
   studioState.calcErrorCode = ''
@@ -455,6 +463,8 @@ export async function executeFirstShot(): Promise<boolean> {
     polymer,
     pressureUnit: studioState.pressureUnit,
     phase: 'T1',
+    maxCycleTimeS: studioState.maxCycleTimeS,
+    qualityGuardrails: studioState.qualityGuardrails,
     overrides: studioState.overrides,
   })
 
@@ -500,7 +510,12 @@ export async function executeOptimize(): Promise<boolean> {
     openKeyModal('claim')
     return false
   }
-  if (studioState.selectedDefects.length === 0) return false
+  if (
+    studioState.selectedDefects.length === 0 &&
+    studioState.optimizationObjective === 'defect_elimination'
+  ) {
+    return false
+  }
   const machine = activeMachine.value
   const mold = activeMold.value
   const polymer = activePolymer.value
@@ -520,6 +535,9 @@ export async function executeOptimize(): Promise<boolean> {
     previousResponse: baseRun?.response ?? null,
     useArchiveLink: Boolean(baseRun && !baseRun.isDemo),
     defects: studioState.selectedDefects,
+    optimizationObjective: studioState.optimizationObjective,
+    maxCycleTimeS: studioState.maxCycleTimeS,
+    qualityGuardrails: studioState.qualityGuardrails,
     measurements: studioState.measurements,
     machine,
     mold,
@@ -532,6 +550,19 @@ export async function executeOptimize(): Promise<boolean> {
     const response = await callOptimize(studioState.apiBaseUrl, studioState.apiKey, payload)
     updateQuotaFromResponse(response)
 
+    if (baseRun?.response?.parameters?.length) {
+      const presentKeys = new Set((response.parameters || []).map((p) => p.key))
+      const carryGroups = new Set(['clamping', 'closing', 'opening', 'ejection'])
+      for (const p of baseRun.response.parameters) {
+        if (carryGroups.has(p.group) && !presentKeys.has(p.key)) {
+          response.parameters.push({ ...p })
+        }
+      }
+    }
+    if (!response.tolerance_bands && baseRun?.response?.tolerance_bands) {
+      response.tolerance_bands = baseRun.response.tolerance_bands
+    }
+
     const prevFlat = baseRun ? extractCurrentFlatParams(baseRun.response) : undefined
     const record: RunRecord = {
       id: `run-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -539,6 +570,9 @@ export async function executeOptimize(): Promise<boolean> {
       round: nextRound,
       phase: nextPhase,
       mode: 'optimize',
+      objective: studioState.optimizationObjective,
+      qualityGuardrails: [...studioState.qualityGuardrails],
+      maxCycleTimeS: studioState.maxCycleTimeS,
       isDemo: false,
       createdAt: Date.now(),
       machineId: machine.id,
@@ -611,6 +645,9 @@ export function loadRunIntoCockpit(run: RunRecord) {
   studioState.activePolymerId = run.polymerId
   studioState.activeJobId = run.jobId
   studioState.selectedDefects = run.defects ? run.defects.map((d) => ({ ...d })) : []
+  studioState.optimizationObjective = run.objective || 'defect_elimination'
+  studioState.qualityGuardrails = run.qualityGuardrails ? [...run.qualityGuardrails] : []
+  studioState.maxCycleTimeS = run.maxCycleTimeS
   studioState.measurements = run.measurements ? { ...run.measurements } : {}
   studioState.calcError = ''
   studioState.calcErrorCode = ''

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
+  BookOpen,
   ChevronDown,
   ChevronRight,
   Copy,
@@ -8,11 +9,26 @@ import {
   Edit3,
   Plus,
   RotateCcw,
+  Search,
   Trash2,
   Upload,
+  X,
   Zap,
 } from 'lucide-vue-next'
-import type { MachineAsset, MoldAsset, PolymerAsset } from '../types/aicraft'
+import type { MachineAsset, MoldAsset, PartFeature, PolymerAsset } from '../types/aicraft'
+import {
+  COMMERCIAL_MACHINES,
+  COMMERCIAL_MACHINE_BRANDS,
+  toMachineAsset,
+  type CommercialMachineSpec,
+} from '../data/catalog/commercialMachines'
+import {
+  COMMERCIAL_POLYMERS,
+  COMMERCIAL_POLYMER_FAMILIES,
+  toPolymerAsset,
+  type CommercialPolymerSpec,
+} from '../data/catalog/commercialPolymers'
+import { STANDARD_FILLERS, getFillerLabel } from '../data/catalog/standardFillers'
 import {
   deleteMachine,
   deleteMold,
@@ -31,12 +47,72 @@ import { exportWorkspaceJson, importWorkspaceJson } from '../services/db'
 import { computeEffectiveShotWeight } from '../services/api'
 import { useI18n } from '../i18n'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 type VaultTab = 'machines' | 'molds' | 'polymers'
 const activeSubTab = ref<VaultTab>('molds')
 const showAdvanced = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
+
+// Commercial Catalog Modal state
+const catalogKind = ref<'polymers' | 'machines' | null>(null)
+const catalogQuery = ref('')
+const catalogFilter = ref('ALL')
+
+const filteredCatalogPolymers = computed(() => {
+  const q = catalogQuery.value.trim().toLowerCase()
+  return COMMERCIAL_POLYMERS.filter((item) => {
+    if (catalogFilter.value !== 'ALL' && item.family !== catalogFilter.value) return false
+    if (!q) return true
+    return (
+      item.abbreviation.toLowerCase().includes(q) ||
+      item.supplier.toLowerCase().includes(q) ||
+      item.grade.toLowerCase().includes(q) ||
+      item.application.toLowerCase().includes(q)
+    )
+  })
+})
+
+const filteredCatalogMachines = computed(() => {
+  const q = catalogQuery.value.trim().toLowerCase()
+  return COMMERCIAL_MACHINES.filter((item) => {
+    if (catalogFilter.value !== 'ALL' && item.brand !== catalogFilter.value) return false
+    if (!q) return true
+    return (
+      item.brand.toLowerCase().includes(q) ||
+      item.series.toLowerCase().includes(q) ||
+      item.model.toLowerCase().includes(q) ||
+      `${item.clamp_ton}t`.includes(q) ||
+      String(item.clamp_ton).includes(q)
+    )
+  })
+})
+
+function openCatalogModal(kind: 'polymers' | 'machines') {
+  catalogKind.value = kind
+  catalogQuery.value = ''
+  catalogFilter.value = 'ALL'
+}
+
+async function importCommercialPolymer(spec: CommercialPolymerSpec, useNow: boolean) {
+  const asset = toPolymerAsset(spec)
+  await savePolymer(asset)
+  showToast(t('toastCatalogImported'))
+  if (useNow) {
+    catalogKind.value = null
+    loadIntoWorkbench('polymers', asset.id)
+  }
+}
+
+async function importCommercialMachine(spec: CommercialMachineSpec, useNow: boolean) {
+  const asset = toMachineAsset(spec)
+  await saveMachine(asset)
+  showToast(t('toastCatalogImported'))
+  if (useNow) {
+    catalogKind.value = null
+    loadIntoWorkbench('machines', asset.id)
+  }
+}
 
 // Editor state
 const editingKind = ref<VaultTab | null>(null)
@@ -96,10 +172,31 @@ function openEditMachine(m: MachineAsset) {
   draftMachine.value = { ...m }
 }
 
+const PART_FEATURE_OPTIONS: { id: PartFeature; label: string }[] = [
+  { id: 'thin_wall', label: 'Thin Wall' },
+  { id: 'thick_wall', label: 'Thick Wall' },
+  { id: 'abrupt_wall_change', label: 'Wall Step' },
+  { id: 'deep_rib_boss', label: 'Deep Rib / Boss' },
+  { id: 'metal_insert', label: 'Metal Insert' },
+  { id: 'undercut', label: 'Undercut' },
+  { id: 'long_flow', label: 'Long Flow' },
+  { id: 'flat_panel', label: 'Flat Panel' },
+]
+
+function togglePartFeature(feat: PartFeature) {
+  if (!draftMold.value) return
+  const cur = draftMold.value.part_features || []
+  if (cur.includes(feat)) {
+    draftMold.value.part_features = cur.filter((x) => x !== feat)
+  } else {
+    draftMold.value.part_features = [...cur, feat]
+  }
+}
+
 function openEditMold(mo: MoldAsset) {
   editingKind.value = 'molds'
   showAdvanced.value = false
-  draftMold.value = { ...mo }
+  draftMold.value = { ...mo, part_features: mo.part_features ? [...mo.part_features] : [] }
 }
 
 function openEditPolymer(p: PolymerAsset) {
@@ -270,14 +367,28 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
           </button>
         </div>
 
-        <button
-          type="button"
-          class="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
-          @click="openNew(activeSubTab)"
-        >
-          <Plus class="w-4 h-4" />
-          {{ t('addNew') }}
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            class="px-3 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-300 font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            @click="openCatalogModal(activeSubTab === 'machines' ? 'machines' : 'polymers')"
+          >
+            <BookOpen class="w-3.5 h-3.5" />
+            <span>{{ t('browseCatalogBtn') }}</span>
+            <span class="font-mono-num text-[10.5px] opacity-80">
+              ({{ activeSubTab === 'machines' ? COMMERCIAL_MACHINES.length : COMMERCIAL_POLYMERS.length }})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            @click="openNew(activeSubTab)"
+          >
+            <Plus class="w-4 h-4" />
+            {{ t('addNew') }}
+          </button>
+        </div>
       </div>
 
       <!-- MOLDS GRID -->
@@ -577,13 +688,111 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <input v-model.number="draftMold.gate_num" type="number" min="1" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Hot Runner Zones</span>
-              <input v-model.number="draftMold.hot_runner_num" type="number" min="0" class="hmi-input font-mono-num mt-0.5" />
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fHrZones') }}</span>
+              <input v-model.number="draftMold.hot_runner_zones" type="number" min="0" max="16" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fValveCount') }}</span>
+              <input v-model.number="draftMold.valve_num" type="number" min="0" max="14" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fValveMode') }}</span>
+              <select v-model="draftMold.valve_gate_mode" class="hmi-input mt-0.5">
+                <option value="none">None (Open Tip)</option>
+                <option value="sync">Synchronous (Sync)</option>
+                <option value="cascade">Sequential Cascade</option>
+              </select>
             </label>
             <label class="block">
               <span class="text-[11px] text-[var(--hmi-text-soft)]">Target Cycle (s)</span>
               <input v-model.number="draftMold.inject_cycle_require" type="number" step="0.5" class="hmi-input font-mono-num mt-0.5" />
             </label>
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fAppearanceGrade') }}</span>
+              <select v-model="draftMold.appearance_grade" class="hmi-input mt-0.5">
+                <option value="">Standard / Default</option>
+                <option value="structural">Structural / Internal</option>
+                <option value="semi_cosmetic">Semi-Cosmetic</option>
+                <option value="cosmetic">Cosmetic Class-B</option>
+                <option value="high_gloss">High Gloss Piano</option>
+                <option value="optical_transparent">Optical Transparent</option>
+                <option value="electroplating">Electroplating Grade</option>
+                <option value="precision_dimensional">Precision Dimensional</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fFlowBalance') }}</span>
+              <select v-model="draftMold.mold_flow_balance" class="hmi-input mt-0.5">
+                <option value="good">Good (Balanced)</option>
+                <option value="fair">Fair (Minor Imbalance)</option>
+                <option value="poor">Poor (Unbalanced Family)</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fVenting') }}</span>
+              <select v-model="draftMold.venting_condition" class="hmi-input mt-0.5">
+                <option value="good">Good Venting</option>
+                <option value="fair">Fair Venting</option>
+                <option value="poor">Poor / Trapped Gas</option>
+                <option value="unknown">Unknown</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fEjectorStroke') }}</span>
+              <input v-model.number="draftMold.mold_ejector_stroke_mm" type="number" step="1" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <div class="col-span-2">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fPartFeatures') }}</span>
+              <div class="flex flex-wrap gap-1.5 mt-1">
+                <button
+                  v-for="pf in PART_FEATURE_OPTIONS"
+                  :key="pf.id"
+                  type="button"
+                  class="px-2 py-1 rounded border text-[11px] transition-colors cursor-pointer"
+                  :class="
+                    draftMold.part_features?.includes(pf.id)
+                      ? 'bg-cyan-500/15 border-cyan-500/50 text-cyan-600 dark:text-cyan-300 font-semibold'
+                      : 'bg-[var(--hmi-surface-2)] border-[var(--hmi-border)] text-[var(--hmi-text-soft)] hover:text-[var(--hmi-text)]'
+                  "
+                  @click="togglePartFeature(pf.id)"
+                >
+                  {{ pf.label }}
+                </button>
+              </div>
+            </div>
+            <div class="col-span-2">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fPartDims') }}</span>
+              <div class="grid grid-cols-3 gap-2 mt-0.5">
+                <input v-model.number="draftMold.product_length_mm" type="number" step="1" placeholder="L (mm)" class="hmi-input font-mono-num" />
+                <input v-model.number="draftMold.product_width_mm" type="number" step="1" placeholder="W (mm)" class="hmi-input font-mono-num" />
+                <input v-model.number="draftMold.product_height_mm" type="number" step="1" placeholder="H (mm)" class="hmi-input font-mono-num" />
+              </div>
+            </div>
+            <label class="block col-span-2">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMoldStructure') }}</span>
+              <select v-model="draftMold.mold_structure" class="hmi-input mt-0.5">
+                <option value="two_plate">Two-Plate (Standard)</option>
+                <option value="three_plate">Three-Plate (Pin Gate)</option>
+                <option value="two_shot">Two-Shot (2K)</option>
+                <option value="overmold">Overmolding</option>
+                <option value="insert">Insert Molding</option>
+                <option value="stack">Stack Mold</option>
+              </select>
+            </label>
+            <div class="col-span-2 flex flex-wrap items-center gap-4 pt-1 text-xs text-[var(--hmi-text-muted)]">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input v-model="draftMold.has_slider" type="checkbox" class="accent-cyan-500" />
+                <span>{{ t('fHasSlider') }}</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input v-model="draftMold.has_lifter" type="checkbox" class="accent-cyan-500" />
+                <span>{{ t('fHasLifter') }}</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input v-model="draftMold.has_core_pull" type="checkbox" class="accent-cyan-500" />
+                <span>{{ t('fHasCorePull') }}</span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -645,6 +854,22 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
             <label class="block">
               <span class="text-[11px] text-[var(--hmi-text-soft)]">Max Shot Vol (cm³)</span>
               <input v-model.number="draftMachine.injector_max_shot_volume_cm3" type="number" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fOpenStrokeMax') }}</span>
+              <input v-model.number="draftMachine.max_opening_stroke_mm" type="number" step="10" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fEjectStrokeMax') }}</span>
+              <input v-model.number="draftMachine.max_ejection_stroke_mm" type="number" step="5" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fPlastRateMax') }}</span>
+              <input v-model.number="draftMachine.max_plasticizing_g_s" type="number" step="0.5" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">Max Open/Close Speed (mm/s)</span>
+              <input v-model.number="draftMachine.max_opening_speed_mm_s" type="number" step="10" class="hmi-input font-mono-num mt-0.5" />
             </label>
           </div>
         </div>
@@ -708,6 +933,47 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <span class="text-[11px] text-[var(--hmi-text-soft)]">Drying Time (h)</span>
               <input v-model.number="draftPolymer.drying_time_h" type="number" step="0.5" class="hmi-input font-mono-num mt-0.5" />
             </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fFillerType') }}</span>
+              <select v-model="draftPolymer.filler" class="hmi-input mt-0.5">
+                <option value="">{{ getFillerLabel('none', locale) }}</option>
+                <option
+                  v-for="fl in STANDARD_FILLERS.filter((f) => f.code !== 'none')"
+                  :key="fl.code"
+                  :value="fl.code"
+                >
+                  {{ fl.labels[locale] || fl.labels.en }}
+                </option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fFillerPct') }}</span>
+              <input v-model.number="draftPolymer.filler_percentage" type="number" min="0" max="75" step="5" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fUl94') }}</span>
+              <select v-model="draftPolymer.flame_retardant_ul94" class="hmi-input mt-0.5">
+                <option value="none">None / Standard</option>
+                <option value="HB">UL94 HB</option>
+                <option value="V-2">UL94 V-2</option>
+                <option value="V-1">UL94 V-1</option>
+                <option value="V-0">UL94 V-0 (Low Shear)</option>
+                <option value="5VA">UL94 5VA</option>
+                <option value="5VB">UL94 5VB</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fRegrindPct') }}</span>
+              <input v-model.number="draftPolymer.regrind_percent" type="number" min="0" max="100" step="5" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMasterbatchPct') }}</span>
+              <input v-model.number="draftPolymer.masterbatch_percent" type="number" min="0" max="20" step="0.5" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">Thermal Diffusivity α (mm²/s)</span>
+              <input v-model.number="draftPolymer.thermal_diffusivity" type="number" step="0.005" class="hmi-input font-mono-num mt-0.5" />
+            </label>
           </div>
         </div>
 
@@ -727,6 +993,194 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
           >
             {{ t('save') }}
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Commercial Library Browser Modal (P0-2) -->
+    <div
+      v-if="catalogKind"
+      class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
+      @click.self="catalogKind = null"
+    >
+      <div class="hmi-panel w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+        <!-- Modal Header -->
+        <div class="p-4 border-b border-[var(--hmi-border)] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <BookOpen class="w-4 h-4 text-cyan-500" />
+            <h2 class="font-display text-base font-bold text-[var(--hmi-text)] m-0">
+              {{ catalogKind === 'machines' ? t('catalogMachinesTitle') : t('catalogPolymersTitle') }}
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="inline-flex p-0.5 rounded-lg bg-[var(--hmi-surface-2)] border border-[var(--hmi-border)] text-xs">
+              <button
+                type="button"
+                class="px-2.5 py-1 rounded-md cursor-pointer font-medium"
+                :class="catalogKind === 'polymers' ? 'bg-cyan-500/20 text-cyan-600 dark:text-cyan-300' : 'text-[var(--hmi-text-muted)]'"
+                @click="openCatalogModal('polymers')"
+              >
+                {{ t('tabPolymers') }} ({{ COMMERCIAL_POLYMERS.length }})
+              </button>
+              <button
+                type="button"
+                class="px-2.5 py-1 rounded-md cursor-pointer font-medium"
+                :class="catalogKind === 'machines' ? 'bg-cyan-500/20 text-cyan-600 dark:text-cyan-300' : 'text-[var(--hmi-text-muted)]'"
+                @click="openCatalogModal('machines')"
+              >
+                {{ t('tabMachines') }} ({{ COMMERCIAL_MACHINES.length }})
+              </button>
+            </div>
+            <button
+              type="button"
+              class="p-1.5 rounded-md hover:bg-black/10 dark:hover:bg-white/10 text-[var(--hmi-text-muted)] cursor-pointer"
+              @click="catalogKind = null"
+            >
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <!-- Search + Filter Bar -->
+        <div class="p-3 border-b border-[var(--hmi-border)] bg-[var(--hmi-surface-2)] space-y-2">
+          <div class="relative">
+            <Search class="w-4 h-4 text-[var(--hmi-text-soft)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              v-model="catalogQuery"
+              type="text"
+              :placeholder="t('catalogSearchPlaceholder')"
+              class="hmi-input pl-9 w-full"
+            />
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <button
+              type="button"
+              class="px-2 py-0.5 rounded border cursor-pointer"
+              :class="
+                catalogFilter === 'ALL'
+                  ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold'
+                  : 'bg-[var(--hmi-surface)] border-[var(--hmi-border)] text-[var(--hmi-text-muted)]'
+              "
+              @click="catalogFilter = 'ALL'"
+            >
+              {{ t('catalogAllFilter') }}
+            </button>
+            <button
+              v-for="tag in catalogKind === 'machines' ? COMMERCIAL_MACHINE_BRANDS : COMMERCIAL_POLYMER_FAMILIES"
+              :key="tag"
+              type="button"
+              class="px-2 py-0.5 rounded border cursor-pointer"
+              :class="
+                catalogFilter === tag
+                  ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold'
+                  : 'bg-[var(--hmi-surface)] border-[var(--hmi-border)] text-[var(--hmi-text-muted)] hover:text-[var(--hmi-text)]'
+              "
+              @click="catalogFilter = tag"
+            >
+              {{ tag }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Results List -->
+        <div class="p-3 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <!-- Polymer Cards -->
+          <template v-if="catalogKind === 'polymers'">
+            <div
+              v-for="sp in filteredCatalogPolymers"
+              :key="sp.id"
+              class="hmi-panel-inset p-3 flex flex-col justify-between gap-2"
+            >
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="font-mono-num font-bold text-xs text-cyan-600 dark:text-cyan-400">{{ sp.abbreviation }}</span>
+                    <span class="ml-1.5 font-semibold text-xs text-[var(--hmi-text)]">{{ sp.supplier }} {{ sp.grade }}</span>
+                  </div>
+                  <span class="font-mono-num text-[11px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300">
+                    {{ sp.recommend_melt_temperature }}°C
+                  </span>
+                </div>
+                <div class="text-[11px] text-[var(--hmi-text-muted)] mt-0.5">
+                  {{ sp.application }}
+                  <span v-if="sp.filler_percentage" class="ml-1 text-cyan-500 font-mono-num">
+                    · {{ getFillerLabel(sp.filler, locale) }} {{ sp.filler_percentage }}%
+                  </span>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-1.5 text-[10.5px] font-mono-num text-[var(--hmi-text-soft)]">
+                  <span>ρ={{ sp.melt_density }}</span>
+                  <span>Mold {{ sp.recommend_mold_temperature }}°C</span>
+                  <span>α={{ sp.thermal_diffusivity }}</span>
+                  <span>Shrink {{ sp.shrinkage_percent }}%</span>
+                  <span>Dry {{ sp.drying_temp_c }}°C/{{ sp.drying_time_h }}h</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-[var(--hmi-border)]">
+                <button
+                  type="button"
+                  class="px-2 py-1 rounded border border-[var(--hmi-border-strong)] text-[11px] text-[var(--hmi-text-muted)] hover:text-[var(--hmi-text)] cursor-pointer"
+                  @click="importCommercialPolymer(sp, false)"
+                >
+                  + {{ t('catalogAddVault') }}
+                </button>
+                <button
+                  type="button"
+                  class="px-2.5 py-1 rounded bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[11px] cursor-pointer"
+                  @click="importCommercialPolymer(sp, true)"
+                >
+                  {{ t('catalogImportUse') }}
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <!-- Machine Cards -->
+          <template v-else>
+            <div
+              v-for="mc in filteredCatalogMachines"
+              :key="mc.id"
+              class="hmi-panel-inset p-3 flex flex-col justify-between gap-2"
+            >
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="font-semibold text-xs text-[var(--hmi-text)]">{{ mc.brand }} {{ mc.model }}</span>
+                    <span class="ml-1.5 text-[10.5px] uppercase px-1.5 py-0.5 rounded bg-slate-500/15 font-mono-num text-[var(--hmi-text-soft)]">
+                      {{ mc.power_method }}
+                    </span>
+                  </div>
+                  <span class="font-mono-num text-xs font-bold px-2 py-0.5 rounded bg-blue-500/15 text-blue-500 dark:text-blue-300">
+                    {{ mc.clamp_ton }} T
+                  </span>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-1.5 text-[10.5px] font-mono-num text-[var(--hmi-text-soft)]">
+                  <span class="text-cyan-500 font-semibold">Ø{{ mc.screw_mm }}mm</span>
+                  <span>Shot {{ mc.max_shot_cm3 }}cm³</span>
+                  <span>Stroke {{ mc.max_inj_stroke_mm }}mm</span>
+                  <span>Open {{ mc.max_opening_stroke_mm }}mm</span>
+                  <span>Eject {{ mc.max_ejection_stroke_mm }}mm</span>
+                  <span>{{ mc.max_inj_pressure_mpa }}MPa</span>
+                </div>
+              </div>
+              <div class="flex items-center justify-end gap-1.5 pt-1.5 border-t border-[var(--hmi-border)]">
+                <button
+                  type="button"
+                  class="px-2 py-1 rounded border border-[var(--hmi-border-strong)] text-[11px] text-[var(--hmi-text-muted)] hover:text-[var(--hmi-text)] cursor-pointer"
+                  @click="importCommercialMachine(mc, false)"
+                >
+                  + {{ t('catalogAddVault') }}
+                </button>
+                <button
+                  type="button"
+                  class="px-2.5 py-1 rounded bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-[11px] cursor-pointer"
+                  @click="importCommercialMachine(mc, true)"
+                >
+                  {{ t('catalogImportUse') }}
+                </button>
+              </div>
+            </div>
+          </template>
         </div>
       </div>
     </div>

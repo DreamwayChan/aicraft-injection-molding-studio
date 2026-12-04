@@ -1,6 +1,6 @@
 {
   "name": "aicraft-studio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": false,
   "license": "MIT",
   "description": "Open-source Injection Molding & Smart Manufacturing HMI Workbench — Scientific Molding First-Shot Calculator, Printable A4 Setup Sheet & 25-Defect Closed-Loop Process Optimization (Local-First Vue 3)",
