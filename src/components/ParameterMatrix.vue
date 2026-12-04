@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { EngineResponse } from '../types/aicraft'
+import type { EngineResponse, ToleranceBands } from '../types/aicraft'
 import { useI18n } from '../i18n'
 import {
   PARAM_GROUPS_ORDER,
   classifyParamGroup,
+  formatParamTolerance,
   getParamLabel,
   normalizeUnitDisplay,
 } from '../data/paramCatalog'
@@ -23,9 +24,16 @@ interface EnrichedParam {
   value: number | string | null
   unit: string
   group: string
+  tol?: string | null
   before?: number
   delta?: number
 }
+
+const tolBands = computed<ToleranceBands | null>(() => {
+  if (props.response.tolerance_bands) return props.response.tolerance_bands
+  const raw = props.response.data?.tolerance_bands
+  return raw && typeof raw === 'object' ? (raw as ToleranceBands) : null
+})
 
 const hasComparison = computed(() => Boolean(props.previousParams && Object.keys(props.previousParams).length > 0))
 
@@ -56,6 +64,7 @@ const enriched = computed<EnrichedParam[]>(() => {
         value: numVal !== undefined ? Number(numVal.toFixed(2)) : p.value,
         unit: normalizeUnitDisplay(p.unit || ''),
         group: classifyParamGroup(p.key, p.group),
+        tol: formatParamTolerance(p.key, tolBands.value),
         before: delta !== undefined ? Number(prevVal!.toFixed(2)) : undefined,
         delta,
       }
@@ -80,13 +89,24 @@ const grouped = computed(() => {
 <template>
   <div class="hmi-panel p-4">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <span class="inline-block w-2 h-2 rounded-full bg-indigo-400"></span>
         <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--hmi-text-muted)]">
           {{ t('paramMatrixTitle') }}
         </h3>
         <span class="text-[11px] font-mono-num text-[var(--hmi-text-soft)]">
           ({{ enriched.length }})
+        </span>
+        <span
+          v-if="tolBands"
+          class="px-2 py-0.5 rounded font-mono-num text-[10px] font-semibold"
+          :class="
+            tolBands.grade_tier === 'precision_optical'
+              ? 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border border-cyan-500/30'
+              : 'bg-slate-500/15 text-[var(--hmi-text-muted)] border border-[var(--hmi-border)]'
+          "
+        >
+          {{ tolBands.grade_tier === 'precision_optical' ? t('tolPrecisionBadge') : t('tolStandardBadge') }}
         </span>
       </div>
 
@@ -141,6 +161,12 @@ const grouped = computed(() => {
               </span>
               <span class="font-bold text-[var(--hmi-text)]">{{ item.value }}</span>
               <span v-if="item.unit" class="text-[10px] text-[var(--hmi-text-soft)]">{{ item.unit }}</span>
+              <span
+                v-if="item.tol && item.delta === undefined"
+                class="text-[9.5px] text-[var(--hmi-text-soft)] opacity-80"
+              >
+                {{ item.tol }}
+              </span>
               <span
                 v-if="item.delta !== undefined"
                 class="text-[10px] font-semibold px-1 rounded"

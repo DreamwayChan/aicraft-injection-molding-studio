@@ -1,12 +1,22 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ChevronDown, ChevronRight, Gauge, Sparkles, X } from 'lucide-vue-next'
-import type { DefectLevel, FieldMeasurements, PressureUnit, SelectedDefect } from '../types/aicraft'
+import { ChevronDown, ChevronRight, Gauge, ShieldCheck, Sparkles, X } from 'lucide-vue-next'
+import type {
+  DefectLevel,
+  FieldMeasurements,
+  OptimizationObjective,
+  PressureUnit,
+  QualityGuardrail,
+  SelectedDefect,
+} from '../types/aicraft'
 import { DEFECT_CATEGORIES, DEFECT_DEFINITIONS, getDefectLabel, type DefectCategory } from '../data/defects'
-import { useI18n } from '../i18n'
+import { useI18n, type MessageKey } from '../i18n'
 
 const props = defineProps<{
   selectedDefects: SelectedDefect[]
+  optimizationObjective: OptimizationObjective
+  qualityGuardrails: QualityGuardrail[]
+  maxCycleTimeS?: number
   measurements: FieldMeasurements
   pressureUnit: PressureUnit
   loading: boolean
@@ -14,6 +24,9 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'update:selectedDefects', val: SelectedDefect[]): void
+  (e: 'update:optimizationObjective', val: OptimizationObjective): void
+  (e: 'update:qualityGuardrails', val: QualityGuardrail[]): void
+  (e: 'update:maxCycleTimeS', val: number | undefined): void
   (e: 'update:measurements', val: FieldMeasurements): void
   (e: 'runOptimize'): void
 }>()
@@ -21,6 +34,59 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const activeCat = ref<'hot' | DefectCategory>('hot')
 const showMeasurements = ref(false)
+const showGuardrails = ref(false)
+
+const objectives: { id: OptimizationObjective; labelKey: MessageKey; activeCls: string }[] = [
+  {
+    id: 'defect_elimination',
+    labelKey: 'objDefect',
+    activeCls: 'bg-amber-500/15 border-amber-500/50 text-amber-600 dark:text-amber-300 font-semibold',
+  },
+  {
+    id: 'cycle_reduction',
+    labelKey: 'objCycle',
+    activeCls: 'bg-emerald-500/15 border-emerald-500/50 text-emerald-600 dark:text-emerald-300 font-semibold',
+  },
+  {
+    id: 'low_stress_optical',
+    labelKey: 'objOptical',
+    activeCls: 'bg-cyan-500/15 border-cyan-500/50 text-cyan-600 dark:text-cyan-300 font-semibold',
+  },
+  {
+    id: 'material_saving',
+    labelKey: 'objMaterial',
+    activeCls: 'bg-indigo-500/15 border-indigo-500/50 text-indigo-600 dark:text-indigo-300 font-semibold',
+  },
+]
+
+const guardrailOptions: { id: QualityGuardrail; labelKey: MessageKey }[] = [
+  { id: 'high_transparency', labelKey: 'gTransparency' },
+  { id: 'low_residual_stress', labelKey: 'gLowStress' },
+  { id: 'no_weld_line', labelKey: 'gNoWeld' },
+  { id: 'no_flash', labelKey: 'gNoFlash' },
+  { id: 'tight_dimension', labelKey: 'gTightDim' },
+  { id: 'high_strength', labelKey: 'gHighStrength' },
+]
+
+function toggleGuardrail(g: QualityGuardrail) {
+  if (props.qualityGuardrails.includes(g)) {
+    emit(
+      'update:qualityGuardrails',
+      props.qualityGuardrails.filter((x) => x !== g),
+    )
+  } else {
+    emit('update:qualityGuardrails', [...props.qualityGuardrails, g])
+  }
+}
+
+function updateMaxCycle(raw: string) {
+  const num = raw.trim() === '' ? undefined : Number(raw)
+  emit('update:maxCycleTimeS', num !== undefined && !Number.isNaN(num) && num > 0 ? num : undefined)
+}
+
+const canRunOptimize = computed(
+  () => props.selectedDefects.length > 0 || props.optimizationObjective !== 'defect_elimination',
+)
 
 const filteredDefects = computed(() => {
   if (activeCat.value === 'hot') {
@@ -75,6 +141,93 @@ function updateMeasure(key: keyof FieldMeasurements, raw: string) {
 
 <template>
   <div class="hmi-panel p-4 space-y-3">
+    <!-- P1-1: 4-Objective Switcher -->
+    <div class="space-y-1.5 pb-2.5 border-b border-[var(--hmi-border)]">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-[var(--hmi-text-muted)]">
+          {{ t('objSectionTitle') }}
+        </span>
+        <span class="text-[10.5px] font-mono-num text-cyan-500 uppercase">
+          {{ optimizationObjective.replace(/_/g, ' ') }}
+        </span>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button
+          v-for="obj in objectives"
+          :key="obj.id"
+          type="button"
+          class="px-2.5 py-1.5 rounded-lg border text-left text-xs transition-all cursor-pointer"
+          :class="
+            optimizationObjective === obj.id
+              ? obj.activeCls
+              : 'bg-[var(--hmi-surface-2)] border-[var(--hmi-border)] text-[var(--hmi-text-muted)] hover:text-[var(--hmi-text)]'
+          "
+          @click="emit('update:optimizationObjective', obj.id)"
+        >
+          {{ t(obj.labelKey) }}
+        </button>
+      </div>
+
+      <!-- Collapsible Quality Guardrails & Max Cycle Ceiling -->
+      <div class="pt-1">
+        <button
+          type="button"
+          class="flex items-center justify-between w-full text-left text-[11px] font-medium text-[var(--hmi-text-muted)] hover:text-[var(--hmi-text)] cursor-pointer"
+          @click="showGuardrails = !showGuardrails"
+        >
+          <span class="inline-flex items-center gap-1.5">
+            <ShieldCheck class="w-3.5 h-3.5 text-emerald-500" />
+            <span>{{ t('guardrailsToggle') }}</span>
+            <span
+              v-if="qualityGuardrails.length || maxCycleTimeS"
+              class="px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-500 font-mono-num text-[10px]"
+            >
+              {{ qualityGuardrails.length + (maxCycleTimeS ? 1 : 0) }}
+            </span>
+          </span>
+          <component :is="showGuardrails ? ChevronDown : ChevronRight" class="w-3.5 h-3.5" />
+        </button>
+
+        <div v-if="showGuardrails" class="mt-2 space-y-2">
+          <div class="flex flex-wrap gap-1">
+            <button
+              v-for="gr in guardrailOptions"
+              :key="gr.id"
+              type="button"
+              class="px-2 py-1 rounded border text-[10.5px] font-medium transition-colors cursor-pointer"
+              :class="
+                qualityGuardrails.includes(gr.id)
+                  ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-600 dark:text-emerald-300'
+                  : 'bg-[var(--hmi-surface-2)] border-[var(--hmi-border)] text-[var(--hmi-text-soft)] hover:text-[var(--hmi-text)]'
+              "
+              @click="toggleGuardrail(gr.id)"
+            >
+              {{ t(gr.labelKey) }}
+            </button>
+          </div>
+          <label class="block">
+            <span class="text-[10.5px] text-[var(--hmi-text-soft)]">{{ t('maxCycleLabel') }}</span>
+            <input
+              type="number"
+              step="0.5"
+              min="2"
+              class="hmi-input font-mono-num mt-0.5"
+              placeholder="28.0"
+              :value="maxCycleTimeS ?? ''"
+              @input="updateMaxCycle(($event.target as HTMLInputElement).value)"
+            />
+          </label>
+        </div>
+      </div>
+
+      <div
+        v-if="optimizationObjective !== 'defect_elimination' && selectedDefects.length === 0"
+        class="rounded-md border border-cyan-500/35 bg-cyan-500/10 p-2 text-[11px] text-cyan-700 dark:text-cyan-300"
+      >
+        {{ t('proactiveNoDefectHint') }}
+      </div>
+    </div>
+
     <div>
       <div class="flex items-center justify-between">
         <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--hmi-text-muted)]">
@@ -272,17 +425,24 @@ function updateMeasure(key: keyof FieldMeasurements, raw: string) {
     <div class="pt-1">
       <button
         type="button"
-        :disabled="loading || selectedDefects.length === 0"
-        class="w-full py-2.5 px-4 rounded-lg font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm"
+        :disabled="loading || !canRunOptimize"
+        class="w-full py-2.5 px-4 rounded-lg font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 shadow-sm"
+        :class="
+          optimizationObjective !== 'defect_elimination' && selectedDefects.length === 0
+            ? 'bg-emerald-500 hover:bg-emerald-400'
+            : 'bg-amber-500 hover:bg-amber-400'
+        "
         @click="emit('runOptimize')"
       >
         <Sparkles class="w-4 h-4" />
         {{
           loading
             ? t('runningCalc')
-            : selectedDefects.length === 0
+            : !canRunOptimize
               ? t('selectDefectFirst')
-              : t('runOptimize')
+              : optimizationObjective !== 'defect_elimination'
+                ? t('runObjectiveOptimize')
+                : t('runOptimize')
         }}
       </button>
       <p class="text-[10.5px] text-center text-[var(--hmi-text-soft)] mt-1.5 mb-0">

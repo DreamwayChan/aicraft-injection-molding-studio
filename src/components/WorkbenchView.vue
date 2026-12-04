@@ -382,9 +382,12 @@ function generateFreshJobId() {
             </div>
           </div>
 
-          <!-- Defect Tuning Panel -->
+          <!-- Defect & Multi-Objective Tuning Panel -->
           <DefectTuningPanel
             v-model:selected-defects="studioState.selectedDefects"
+            v-model:optimization-objective="studioState.optimizationObjective"
+            v-model:quality-guardrails="studioState.qualityGuardrails"
+            v-model:max-cycle-time-s="studioState.maxCycleTimeS"
             v-model:measurements="studioState.measurements"
             :pressure-unit="studioState.pressureUnit"
             :loading="studioState.loadingCalc"
@@ -414,6 +417,12 @@ function generateFreshJobId() {
               </span>
               <span class="font-mono-num text-xs font-semibold text-[var(--hmi-text)]">
                 {{ studioState.currentRun.jobId }}
+              </span>
+              <span
+                v-if="studioState.currentRun.objective && studioState.currentRun.objective !== 'defect_elimination'"
+                class="px-2 py-0.5 rounded font-mono-num text-[10.5px] font-semibold uppercase bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/35"
+              >
+                {{ studioState.currentRun.objective.replace(/_/g, ' ') }}
               </span>
               <span
                 v-if="currentResponse.process_no"

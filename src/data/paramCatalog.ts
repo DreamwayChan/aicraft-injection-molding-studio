@@ -1,9 +1,23 @@
-import type { Locale } from '../types/aicraft'
+import type { Locale, ToleranceBands } from '../types/aicraft'
 
 export interface ParamMeta {
   key: string
   labels: Record<Locale, string>
-  group: 'temperature' | 'injection' | 'holding' | 'metering' | 'position' | 'time' | 'decompression' | 'other'
+  group:
+    | 'temperature'
+    | 'hot_runner'
+    | 'valve_gate'
+    | 'injection'
+    | 'holding'
+    | 'metering'
+    | 'position'
+    | 'time'
+    | 'decompression'
+    | 'clamping'
+    | 'closing'
+    | 'opening'
+    | 'ejection'
+    | 'other'
   defaultUnit?: string
 }
 
@@ -134,6 +148,48 @@ const STATIC_META: Record<string, ParamMeta> = {
     defaultUnit: 's',
     labels: { en: 'Post-Decomp Time', zh: '储后松退时间', ja: 'サックバック時間', de: 'Dekomp.-Zeit', es: 'T. descompresión', vi: 'TG hút ngược sau' },
   },
+  CLAMP_TON: {
+    key: 'CLAMP_TON',
+    group: 'clamping',
+    defaultUnit: 't',
+    labels: { en: 'Clamp Force Setpoint', zh: '推荐锁模力', ja: '推奨型締力', de: 'Schließkraft-Soll', es: 'Fuerza de cierre', vi: 'Lực kẹp khuôn' },
+  },
+  CL_LP_POS: {
+    key: 'CL_LP_POS',
+    group: 'closing',
+    defaultUnit: 'mm',
+    labels: { en: 'LP Mold Protect Start', zh: '低压模保起点', ja: '低圧金型保護開始', de: 'WZ-Sicherung Start', es: 'Inicio prot. baja pres.', vi: 'Điểm bảo vệ khuôn LP' },
+  },
+  CL_HP_POS: {
+    key: 'CL_HP_POS',
+    group: 'closing',
+    defaultUnit: 'mm',
+    labels: { en: 'HP Clamp Switchover', zh: '高压锁模切换点', ja: '高圧型締切替位置', de: 'Hochdruck-Umschaltp.', es: 'Cambio cierre alta pres.', vi: 'Điểm khóa cao áp HP' },
+  },
+  OP_END_POS: {
+    key: 'OP_END_POS',
+    group: 'opening',
+    defaultUnit: 'mm',
+    labels: { en: 'Opening End Stroke', zh: '开模终止位置', ja: '型開完了位置', de: 'Öffnungshub Ende', es: 'Fin carrera apertura', vi: 'Điểm cuối mở khuôn' },
+  },
+  EJ_END_POS: {
+    key: 'EJ_END_POS',
+    group: 'ejection',
+    defaultUnit: 'mm',
+    labels: { en: 'Ejector End Stroke', zh: '顶针前进终点', ja: 'エジェクタ前進限', de: 'Auswerferhub Ende', es: 'Fin carrera expulsión', vi: 'Điểm cuối đẩy sản phẩm' },
+  },
+  DOSING_TIME: {
+    key: 'DOSING_TIME',
+    group: 'time',
+    defaultUnit: 's',
+    labels: { en: 'Est. Dosing Time', zh: '估算储料时间', ja: '推定計量時間', de: 'Gesch. Dosierzeit', es: 'Tiempo dosif. est.', vi: 'TG lấy keo dự kiến' },
+  },
+  CYCLE_TIME: {
+    key: 'CYCLE_TIME',
+    group: 'time',
+    defaultUnit: 's',
+    labels: { en: 'Est. Total Cycle Time', zh: '估算全周期时间', ja: '推定総サイクル時間', de: 'Gesamtzykluszeit', es: 'Ciclo total estimado', vi: 'Tổng chu kỳ dự kiến' },
+  },
 }
 
 const PREFIX_LABELS: Record<string, { labels: Record<Locale, string>; group: ParamMeta['group'] }> = {
@@ -181,19 +237,73 @@ const PREFIX_LABELS: Record<string, { labels: Record<Locale, string>; group: Par
     group: 'metering',
     labels: { en: 'Metering Pos.', zh: '储料位置', ja: '計量位置', de: 'Dosierweg', es: 'Pos. dosificación', vi: 'Vị trí lấy keo' },
   },
+  CL_P: {
+    group: 'closing',
+    labels: { en: 'Close Pressure', zh: '合模压力', ja: '型閉圧力', de: 'Schließdruck', es: 'Pres. cierre', vi: 'Áp đóng khuôn' },
+  },
+  CL_V: {
+    group: 'closing',
+    labels: { en: 'Close Speed', zh: '合模速度', ja: '型閉速度', de: 'Schließgeschw.', es: 'Vel. cierre', vi: 'Tốc đóng khuôn' },
+  },
+  CL_L: {
+    group: 'closing',
+    labels: { en: 'Close Position', zh: '合模位置', ja: '型閉位置', de: 'Schließweg', es: 'Pos. cierre', vi: 'Vị trí đóng khuôn' },
+  },
+  OP_P: {
+    group: 'opening',
+    labels: { en: 'Open Pressure', zh: '开模压力', ja: '型開圧力', de: 'Öffnungsdruck', es: 'Pres. apertura', vi: 'Áp mở khuôn' },
+  },
+  OP_V: {
+    group: 'opening',
+    labels: { en: 'Open Speed', zh: '开模速度', ja: '型開速度', de: 'Öffnungsgeschw.', es: 'Vel. apertura', vi: 'Tốc mở khuôn' },
+  },
+  OP_L: {
+    group: 'opening',
+    labels: { en: 'Open Position', zh: '开模位置', ja: '型開位置', de: 'Öffnungsweg', es: 'Pos. apertura', vi: 'Vị trí mở khuôn' },
+  },
+  EJ_P: {
+    group: 'ejection',
+    labels: { en: 'Eject Pressure', zh: '顶出压力', ja: '突出し圧力', de: 'Auswerferdruck', es: 'Pres. expulsión', vi: 'Áp đẩy' },
+  },
+  EJ_V: {
+    group: 'ejection',
+    labels: { en: 'Eject Speed', zh: '顶出速度', ja: '突出し速度', de: 'Auswerfergeschw.', es: 'Vel. expulsión', vi: 'Tốc đẩy' },
+  },
+  EJ_L: {
+    group: 'ejection',
+    labels: { en: 'Eject Position', zh: '顶出位置', ja: '突出し位置', de: 'Auswerferweg', es: 'Pos. expulsión', vi: 'Vị trí đẩy' },
+  },
+  HR_M: {
+    group: 'hot_runner',
+    labels: { en: 'Manifold Zone', zh: '分流板温区', ja: 'マニホールド', de: 'Verteilerzone', es: 'Zona colector', vi: 'Vùng chia kênh nóng' },
+  },
+  HR: {
+    group: 'hot_runner',
+    labels: { en: 'Hot Runner Drop', zh: '热咀温区', ja: 'ホットノズル', de: 'Heißkanaldüse', es: 'Boquilla caliente', vi: 'Đầu phun kênh nóng' },
+  },
+  VG_OPEN: {
+    group: 'valve_gate',
+    labels: { en: 'Valve Open Pos.', zh: '针阀开启位置', ja: 'バルブ開位置', de: 'Nadelöffnung', es: 'Apertura válvula', vi: 'Vị trí mở kim van' },
+  },
+  VG_CLOSE: {
+    group: 'valve_gate',
+    labels: { en: 'Valve Close Delay', zh: '针阀关闭延时', ja: 'バルブ閉遅延', de: 'Nadelschließverz.', es: 'Cierre válvula', vi: 'Trễ đóng kim van' },
+  },
 }
+
+const ONE_INDEXED_PREFIXES = new Set(['BT', 'HR_M', 'HR', 'VG_OPEN', 'VG_CLOSE'])
 
 export function getParamLabel(key: string, locale: Locale, fallbackName?: string): string {
   if (STATIC_META[key]) {
     return STATIC_META[key].labels[locale] || STATIC_META[key].labels.en
   }
-  const match = key.match(/^([A-Z]+)(\d+)$/)
+  const match = key.match(/^([A-Z_]+?)(\d+)$/)
   if (match) {
     const [, prefix, idx] = match
     const meta = PREFIX_LABELS[prefix]
     if (meta) {
       const base = meta.labels[locale] || meta.labels.en
-      if (prefix === 'BT') {
+      if (ONE_INDEXED_PREFIXES.has(prefix)) {
         return `${base} ${idx}`
       }
       const stageNum = Number(idx) + 1
@@ -214,6 +324,14 @@ export const PARAM_GROUPS_ORDER: { id: string; labels: Record<Locale, string> }[
   {
     id: 'temperature',
     labels: { en: 'Thermal Profile', zh: '温度设定', ja: '温度設定', de: 'Temperaturprofil', es: 'Perfil Térmico', vi: 'Nhiệt độ' },
+  },
+  {
+    id: 'hot_runner',
+    labels: { en: 'Hot Runner Zones', zh: '热流道多温区', ja: 'ホットランナー各ゾーン', de: 'Heißkanalzonen', es: 'Zonas Colada Caliente', vi: 'Vùng Nhiệt Kênh Nóng' },
+  },
+  {
+    id: 'valve_gate',
+    labels: { en: 'Sequential Valve Gates', zh: '顺序针阀时序', ja: 'バルブゲート開閉', de: 'Nadelverschluss-Folge', es: 'Secuencia Válvulas', vi: 'Trình Tự Kim Van' },
   },
   {
     id: 'injection',
@@ -239,14 +357,62 @@ export const PARAM_GROUPS_ORDER: { id: string; labels: Record<Locale, string> }[
     id: 'decompression',
     labels: { en: 'Suck-Back / Decomp', zh: '松退设定', ja: 'サックバック', de: 'Dekompression', es: 'Descompresión', vi: 'Hút ngược' },
   },
+  {
+    id: 'clamping',
+    labels: { en: 'Clamping Force', zh: '锁模吨位', ja: '型締力設定', de: 'Schließkraft', es: 'Fuerza de Cierre', vi: 'Lực kẹp khuôn' },
+  },
+  {
+    id: 'closing',
+    labels: { en: 'Mold Closing & LP Protect', zh: '合模与低压保护', ja: '型閉・低圧金型保護', de: 'Werkzeugschließen & Schutz', es: 'Cierre y Prot. Molde', vi: 'Đóng khuôn & Bảo vệ LP' },
+  },
+  {
+    id: 'opening',
+    labels: { en: 'Mold Opening Stages', zh: '多段开模', ja: '多段型開', de: 'Werkzeugöffnen', es: 'Etapas Apertura', vi: 'Các đoạn mở khuôn' },
+  },
+  {
+    id: 'ejection',
+    labels: { en: 'Ejection Stages', zh: '多段顶出脱模', ja: 'エジェクタ突出し', de: 'Auswerferstufen', es: 'Etapas Expulsión', vi: 'Các đoạn đẩy SP' },
+  },
 ]
 
 export function classifyParamGroup(key: string, apiGroup?: string): string {
   if (STATIC_META[key]) return STATIC_META[key].group
-  const match = key.match(/^([A-Z]+)\d+$/)
+  const match = key.match(/^([A-Z_]+?)\d+$/)
   if (match && PREFIX_LABELS[match[1]]) {
     return PREFIX_LABELS[match[1]].group
   }
   if (apiGroup && PARAM_GROUPS_ORDER.some((g) => g.id === apiGroup)) return apiGroup
   return 'other'
+}
+
+export function formatParamTolerance(key: string, tol?: ToleranceBands | null): string | null {
+  if (!tol) return null
+  if (key === 'NT' || /^BT\d+$/.test(key)) {
+    return `±${tol.barrel_temp_tol_c}°C`
+  }
+  if (key === 'hot_runner_temperature' || /^HR(_M)?\d+$/.test(key)) {
+    return `±${tol.hot_runner_temp_tol_c}°C`
+  }
+  if (key.startsWith('mold_temp')) {
+    return `±${tol.mold_temp_tol_c}°C`
+  }
+  if (/^(IP|PP|MP|MBP)\d+$/.test(key) || key === 'VPTP' || key === 'DPBM' || key === 'DPAM') {
+    return `±${tol.pressure_tol}`
+  }
+  if (/^(IV|PV)\d+$/.test(key) || key === 'VPTV' || key === 'DVBM' || key === 'DVAM') {
+    return `±${tol.velocity_tol_mm_s}`
+  }
+  if (key === 'MEL' || key === 'VPTL' || /^(IL|ML|VG_OPEN)\d+$/.test(key)) {
+    return `±${tol.vp_cushion_tol_mm}`
+  }
+  if (/^(PT|VG_CLOSE)\d+$/.test(key)) {
+    return `±${tol.hold_time_tol_s}s`
+  }
+  if (key === 'CT' || key === 'CYCLE_TIME') {
+    return `±${tol.cool_cycle_tol_s}s`
+  }
+  if (key === 'CLAMP_TON') {
+    return `±${tol.clamp_force_tol_pct}%`
+  }
+  return null
 }
