@@ -5,8 +5,21 @@ export type PressureUnit = 'MPa' | 'bar'
 export type VelocityUnit = 'mm/s'
 export type PositionUnit = 'mm'
 export type DefectLevel = 'mild' | 'moderate' | 'severe' | 'critical'
+export type DefectPosition = 'unspecified' | 'near_gate' | 'part_body' | 'far_gate'
+export type DefectFeedback = 'good' | 'unchanged' | 'bad'
 export type PowerMethod = 'hydraulic' | 'electric' | 'hybrid'
-export type RunnerType = 'cold' | 'hot'
+export type RunnerType = 'cold' | 'hot' | 'hot_to_cold'
+export type GateShape = 'rectangle' | 'circle'
+export type CrystallinityType =
+  | 'crystalline'
+  | 'semi_crystalline'
+  | 'amorphous'
+  | 'liquid_crystal'
+  | 'elastomer'
+export type ThermalSensitivity = 'low' | 'medium' | 'high'
+export type ScrewRotationUnit = 'rpm' | '%'
+export type InitStrategy = 'profile' | 'auto' | 'midpoint' | 'legacy'
+export type OptStrategy = 'fuzzy' | 'auto' | 'tsk' | 'hybrid' | 'bayesian'
 export type MoldStructure = 'two_plate' | 'three_plate' | 'two_shot' | 'overmold' | 'insert' | 'stack'
 export type TrialPhase = 'T1' | 'T2' | 'T3' | 'OQ' | 'PQ'
 export type OptimizationObjective =
@@ -49,19 +62,33 @@ export interface PolymerAsset {
   // Core algorithm fields
   polymer_abbreviation: string
   polymer_trademark?: string
+  crystallinity?: CrystallinityType
+  polymer_type?: string
   melt_density?: number
+  solid_density?: number
   recommend_melt_temperature?: number
   recommend_mold_temperature?: number
+  recommend_shear_linear_speed?: number
   // Advanced physics overrides (collapsible)
   recommend_back_pressure?: number
+  recommend_injection_rate?: number
   min_melt_temperature?: number
   max_melt_temperature?: number
+  min_mold_temperature?: number
+  max_mold_temperature?: number
+  max_sheer_rate?: number
+  max_sheer_stress?: number
+  thermal_sensitivity?: ThermalSensitivity
+  degradation_temperature?: number
+  barrel_residence_time?: number
   shrinkage_percent?: number
+  average_vertical_shrinkage?: number
   ejection_temperature?: number
   thermal_diffusivity?: number
   drying_temp_c?: number
   drying_time_h?: number
   filler?: string
+  filler_type?: string
   filler_percentage?: number
   flame_retardant_ul94?: Ul94Rating
   regrind_percent?: number
@@ -81,22 +108,42 @@ export interface MachineAsset {
   power_method?: PowerMethod
   injector_screw_diameter_mm: number
   injector_max_injection_stroke_mm?: number
+  injector_max_holding_pressure?: number
+  injector_max_set_holding_pressure?: number
   machine_barrel_temperature_stage?: number
-  // Advanced machine limits (collapsible)
-  injector_max_shot_volume_cm3?: number
-  injector_max_injection_pressure?: number
-  injector_max_injection_velocity?: number
-  injector_max_screw_rotation_speed?: number
   machine_max_injection_stage?: number
   machine_max_holding_stage?: number
   machine_max_metering_stage?: number
+  machine_max_opening_and_clamping_stage?: number
+  machine_max_ejector_stage?: number
+  // Advanced machine limits (collapsible)
+  injector_max_shot_volume_cm3?: number
+  injector_max_injection_pressure?: number
+  injector_max_set_injection_pressure?: number
+  injector_max_injection_velocity?: number
+  injector_max_holding_velocity?: number
+  injector_max_screw_rotation_speed?: number
+  screw_rotation_unit?: ScrewRotationUnit
+  injector_max_set_metering_pressure?: number
+  injector_max_decompression_pressure?: number
+  injector_max_set_decompression_pressure?: number
+  after_metering_suckback_mm?: number
+  response_time?: number
+  dose_efficiency?: number
   max_opening_stroke_mm?: number
   max_closing_speed_mm_s?: number
+  max_closing_pressure_mpa?: number
   max_opening_speed_mm_s?: number
+  max_opening_pressure_mpa?: number
   max_ejection_stroke_mm?: number
   max_ejection_speed_mm_s?: number
   max_ejection_force_kn?: number
   max_plasticizing_g_s?: number
+  intensification_ratio?: number
+  use_small_size?: boolean
+  cylinder_numer?: number
+  cylinder_diameter?: number
+  piston_rod_diameter?: number
   notes?: string
   updatedAt: number
 }
@@ -107,25 +154,35 @@ export interface MoldAsset {
   // Core algorithm fields
   mold_no: string
   product_name?: string
+  product_no?: string
   product_ave_thickness: number
   // Shot mass: either total or part * cavities + runner
   target_shot_weight_g?: number
   single_cavity_part_weight_g?: number
   cavity_num?: number
   runner_weight?: number
+  runner_length?: number
   product_max_length?: number
+  flow_length?: number
   runner_type?: RunnerType
+  gate_type?: string
+  gate_shape?: GateShape
+  gate_num?: number
+  gate_area?: number
+  gate_length?: number
+  gate_width?: number
+  gate_radius?: number
   gate_thickness?: number
+  gate_depth?: number
   // Advanced geometry (collapsible)
   product_max_thickness?: number
   product_min_thickness?: number
   projected_area_cm2?: number
-  gate_type?: string
-  gate_num?: number
   hot_runner_num?: number
   hot_runner_zones?: number
   valve_num?: number
   valve_gate_mode?: ValveGateMode
+  valve_gate_fractions?: number[]
   inject_cycle_require?: number
   product_length_mm?: number
   product_width_mm?: number
@@ -146,8 +203,23 @@ export interface MoldAsset {
 export interface SelectedDefect {
   desc: string
   level: DefectLevel
-  position?: string
-  feedback?: 'good' | 'bad' | 'unchanged'
+  position?: DefectPosition | string
+  feedback?: DefectFeedback
+}
+
+export interface RunOverrides {
+  product_ave_thickness?: number
+  injector_screw_diameter_mm?: number
+  target_shot_weight_g?: number
+  product_max_length?: number
+  machine_clamp_force_ton?: number
+  actual_mould_temp?: number
+  dose_efficiency?: number
+  injection_stage?: number
+  holding_stage?: number
+  metering_stage?: number
+  init_strategy?: InitStrategy
+  phase?: TrialPhase
 }
 
 export interface FieldMeasurements {

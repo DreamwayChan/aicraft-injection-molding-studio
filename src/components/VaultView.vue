@@ -44,7 +44,7 @@ import {
   studioState,
 } from '../stores/studio'
 import { exportWorkspaceJson, importWorkspaceJson } from '../services/db'
-import { computeEffectiveShotWeight } from '../services/api'
+import { computeDerivedGateAreaCm2, computeEffectiveShotWeight } from '../services/api'
 import { useI18n } from '../i18n'
 
 const { t, locale } = useI18n()
@@ -134,7 +134,14 @@ function openNew(kind: VaultTab) {
       power_method: 'hydraulic',
       injector_screw_diameter_mm: 40,
       injector_max_injection_stroke_mm: 180,
+      injector_max_holding_pressure: 140,
       machine_barrel_temperature_stage: 5,
+      machine_max_injection_stage: 5,
+      machine_max_holding_stage: 3,
+      machine_max_metering_stage: 2,
+      machine_max_opening_and_clamping_stage: 4,
+      machine_max_ejector_stage: 4,
+      screw_rotation_unit: 'rpm',
       updatedAt: Date.now(),
     }
   } else if (kind === 'molds') {
@@ -142,14 +149,23 @@ function openNew(kind: VaultTab) {
       id,
       mold_no: 'MOLD-NEW-01',
       product_name: '',
+      product_no: '',
       product_ave_thickness: 2.0,
       single_cavity_part_weight_g: 25,
       cavity_num: 2,
       runner_weight: 6,
+      runner_length: 65,
       target_shot_weight_g: 56,
       product_max_length: 180,
       runner_type: 'cold',
+      gate_type: 'side',
+      gate_shape: 'rectangle',
+      gate_num: 2,
+      gate_length: 2.0,
+      gate_width: 2.4,
       gate_thickness: 1.2,
+      gate_area: 0.048,
+      part_features: [],
       updatedAt: Date.now(),
     }
   } else {
@@ -157,10 +173,15 @@ function openNew(kind: VaultTab) {
       id,
       polymer_abbreviation: 'ABS',
       polymer_trademark: '',
+      crystallinity: 'amorphous',
+      thermal_sensitivity: 'low',
       melt_density: 0.94,
+      solid_density: 1.05,
       recommend_melt_temperature: 225,
       recommend_mold_temperature: 60,
+      recommend_shear_linear_speed: 350,
       recommend_back_pressure: 6,
+      max_sheer_rate: 40000,
       updatedAt: Date.now(),
     }
   }
@@ -196,8 +217,36 @@ function togglePartFeature(feat: PartFeature) {
 function openEditMold(mo: MoldAsset) {
   editingKind.value = 'molds'
   showAdvanced.value = false
-  draftMold.value = { ...mo, part_features: mo.part_features ? [...mo.part_features] : [] }
+  draftMold.value = {
+    gate_shape: mo.gate_shape || (mo.gate_radius ? 'circle' : 'rectangle'),
+    ...mo,
+    part_features: mo.part_features ? [...mo.part_features] : [],
+    valve_gate_fractions: mo.valve_gate_fractions ? [...mo.valve_gate_fractions] : undefined,
+  }
 }
+
+function syncGateAreaFromShape() {
+  if (!draftMold.value) return
+  const area = computeDerivedGateAreaCm2(draftMold.value)
+  if (area !== undefined) {
+    draftMold.value.gate_area = area
+  }
+}
+
+const valveFractionsText = computed({
+  get: () =>
+    draftMold.value?.valve_gate_fractions?.length
+      ? draftMold.value.valve_gate_fractions.join(', ')
+      : '',
+  set: (raw: string) => {
+    if (!draftMold.value) return
+    const nums = raw
+      .split(/[,;\s]+/)
+      .map((s) => Number(s.trim()))
+      .filter((n) => Number.isFinite(n) && n >= 0 && n <= 0.85)
+    draftMold.value.valve_gate_fractions = nums.length ? nums : undefined
+  },
+})
 
 function openEditPolymer(p: PolymerAsset) {
   editingKind.value = 'polymers'
@@ -430,7 +479,9 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               </div>
               <div class="px-2 py-1 rounded bg-[var(--hmi-surface-2)]">
                 <span class="text-[var(--hmi-text-soft)]">Gate:</span>
-                <strong class="ml-1 text-[var(--hmi-text)]">{{ mo.gate_thickness ?? '—' }} mm</strong>
+                <strong class="ml-1 text-[var(--hmi-text)]">
+                  {{ mo.gate_type ? `${mo.gate_type} · ` : '' }}{{ mo.gate_thickness ?? '—' }} mm
+                </strong>
               </div>
             </div>
           </div>
@@ -500,7 +551,9 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               </div>
               <div class="px-2 py-1 rounded bg-[var(--hmi-surface-2)]">
                 <span class="text-[var(--hmi-text-soft)]">Zones:</span>
-                <strong class="ml-1 text-[var(--hmi-text)]">{{ m.machine_barrel_temperature_stage ?? 5 }}</strong>
+                <strong class="ml-1 text-[var(--hmi-text)]">
+                  {{ m.machine_barrel_temperature_stage ?? 5 }} · {{ m.machine_max_injection_stage ?? 5 }}/{{ m.machine_max_holding_stage ?? 3 }}段
+                </strong>
               </div>
             </div>
           </div>
@@ -606,7 +659,7 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
       class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
       @click.self="closeEditor"
     >
-      <div class="hmi-panel w-full max-w-xl max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+      <div class="hmi-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
         <h2 class="font-display text-base font-bold text-[var(--hmi-text)] m-0">
           {{
             editingKind === 'machines'
@@ -620,7 +673,7 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
         <!-- MOLD FORM -->
         <div v-if="editingKind === 'molds' && draftMold" class="space-y-3">
           <div class="text-[11px] font-semibold uppercase tracking-wider text-cyan-500">{{ t('coreFieldsTitle') }}</div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <label class="block">
               <span class="text-[11px] text-[var(--hmi-text-muted)]">Mold No *</span>
               <input v-model="draftMold.mold_no" class="hmi-input font-mono-num mt-0.5" />
@@ -630,7 +683,12 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <input v-model="draftMold.product_name" class="hmi-input mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('wallThickness') }} *</span>
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fProductNo') }}</span>
+              <input v-model="draftMold.product_no" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('wallThickness') }} *</span>
               <input v-model.number="draftMold.product_ave_thickness" type="number" step="0.1" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
@@ -638,12 +696,13 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <input v-model.number="draftMold.product_max_length" type="number" step="5" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fSingleWeight') }}</span>
-              <input v-model.number="draftMold.single_cavity_part_weight_g" type="number" step="0.5" class="hmi-input font-mono-num mt-0.5" @change="syncShotFromFormula" />
-            </label>
-            <label class="block">
               <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fCavities') }}</span>
               <input v-model.number="draftMold.cavity_num" type="number" min="1" class="hmi-input font-mono-num mt-0.5" @change="syncShotFromFormula" />
+            </label>
+
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fSingleWeight') }}</span>
+              <input v-model.number="draftMold.single_cavity_part_weight_g" type="number" step="0.5" class="hmi-input font-mono-num mt-0.5" @change="syncShotFromFormula" />
             </label>
             <label class="block">
               <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fRunnerWeight') }}</span>
@@ -653,16 +712,107 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <span class="text-[11px] text-cyan-500 font-medium">{{ t('totalShotWeight') }}</span>
               <input v-model.number="draftMold.target_shot_weight_g" type="number" step="0.5" class="hmi-input font-mono-num mt-0.5" />
             </label>
+
+            <!-- Runner System & Length -->
             <label class="block">
               <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fRunnerType') }}</span>
               <select v-model="draftMold.runner_type" class="hmi-input mt-0.5">
-                <option value="cold">Cold Runner</option>
-                <option value="hot">Hot Runner</option>
+                <option value="cold">{{ t('optRunnerCold') }}</option>
+                <option value="hot">{{ t('optRunnerHot') }}</option>
+                <option value="hot_to_cold">{{ t('optRunnerHotCold') }}</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fRunnerLength') }}</span>
+              <input v-model.number="draftMold.runner_length" type="number" step="1" min="0" class="hmi-input font-mono-num mt-0.5" placeholder="65" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fGateNum') }}</span>
+              <input v-model.number="draftMold.gate_num" type="number" min="1" class="hmi-input font-mono-num mt-0.5" placeholder="1" />
+            </label>
+
+            <!-- Gate Type, Gate Shape & Conditional Dimensions + Auto Gate Area -->
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fGateType') }}</span>
+              <select v-model="draftMold.gate_type" class="hmi-input mt-0.5">
+                <option value="side">{{ t('gateSide') }}</option>
+                <option value="pin">{{ t('gatePin') }}</option>
+                <option value="submarine">{{ t('gateSubmarine') }}</option>
+                <option value="direct">{{ t('gateDirect') }}</option>
+                <option value="fan">{{ t('gateFan') }}</option>
+                <option value="tab">{{ t('gateTab') }}</option>
+                <option value="film">{{ t('gateFilm') }}</option>
+                <option value="ring">{{ t('gateRing') }}</option>
+                <option value="horn">{{ t('gateHorn') }}</option>
+                <option value="valve">{{ t('gateValve') }}</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fGateShape') }}</span>
+              <select v-model="draftMold.gate_shape" class="hmi-input mt-0.5" @change="syncGateAreaFromShape">
+                <option value="rectangle">{{ t('optShapeRect') }}</option>
+                <option value="circle">{{ t('optShapeCircle') }}</option>
               </select>
             </label>
             <label class="block">
               <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fGateThickness') }}</span>
-              <input v-model.number="draftMold.gate_thickness" type="number" step="0.1" class="hmi-input font-mono-num mt-0.5" />
+              <input v-model.number="draftMold.gate_thickness" type="number" step="0.1" min="0.1" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+
+            <template v-if="draftMold.gate_shape !== 'circle'">
+              <label class="block">
+                <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fGateLength') }}</span>
+                <input
+                  v-model.number="draftMold.gate_length"
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  class="hmi-input font-mono-num mt-0.5"
+                  placeholder="2.0"
+                  @input="syncGateAreaFromShape"
+                />
+              </label>
+              <label class="block">
+                <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fGateWidth') }}</span>
+                <input
+                  v-model.number="draftMold.gate_width"
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  class="hmi-input font-mono-num mt-0.5"
+                  placeholder="2.5"
+                  @input="syncGateAreaFromShape"
+                />
+              </label>
+            </template>
+            <template v-else>
+              <label class="block sm:col-span-2">
+                <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fGateRadius') }}</span>
+                <input
+                  v-model.number="draftMold.gate_radius"
+                  type="number"
+                  step="0.05"
+                  min="0.1"
+                  class="hmi-input font-mono-num mt-0.5"
+                  placeholder="0.6"
+                  @input="syncGateAreaFromShape"
+                />
+              </label>
+            </template>
+
+            <label class="block">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] text-cyan-500 font-medium">{{ t('fGateArea') }}</span>
+                <span class="text-[9.5px] text-[var(--hmi-text-soft)]">{{ t('fGateAreaAuto') }}</span>
+              </div>
+              <input
+                v-model.number="draftMold.gate_area"
+                type="number"
+                step="0.001"
+                min="0.0005"
+                class="hmi-input font-mono-num mt-0.5"
+                placeholder="0.050"
+              />
             </label>
           </div>
 
@@ -671,21 +821,20 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
             {{ t('advancedFieldsTitle') }}
           </button>
           <div v-if="showAdvanced" class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMinMaxWall') }}</span>
+              <div class="grid grid-cols-2 gap-1.5 mt-0.5">
+                <input v-model.number="draftMold.product_min_thickness" type="number" step="0.1" placeholder="Min" class="hmi-input font-mono-num" />
+                <input v-model.number="draftMold.product_max_thickness" type="number" step="0.1" placeholder="Max" class="hmi-input font-mono-num" />
+              </div>
+            </div>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Max Thickness (mm)</span>
-              <input v-model.number="draftMold.product_max_thickness" type="number" step="0.1" class="hmi-input font-mono-num mt-0.5" />
-            </label>
-            <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Min Thickness (mm)</span>
-              <input v-model.number="draftMold.product_min_thickness" type="number" step="0.1" class="hmi-input font-mono-num mt-0.5" />
-            </label>
-            <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Projected Area (cm²)</span>
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fProjectedArea') }}</span>
               <input v-model.number="draftMold.projected_area_cm2" type="number" step="5" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Gate Count</span>
-              <input v-model.number="draftMold.gate_num" type="number" min="1" class="hmi-input font-mono-num mt-0.5" />
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fHotRunnerNum') }}</span>
+              <input v-model.number="draftMold.hot_runner_num" type="number" min="0" max="32" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
               <span class="text-[11px] text-cyan-500 font-medium">{{ t('fHrZones') }}</span>
@@ -703,9 +852,17 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
                 <option value="cascade">Sequential Cascade</option>
               </select>
             </label>
+            <label v-if="draftMold.valve_gate_mode === 'cascade'" class="block col-span-2">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fValveFractions') }}</span>
+              <input v-model="valveFractionsText" class="hmi-input font-mono-num mt-0.5" placeholder="0, 0.35, 0.65" />
+            </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Target Cycle (s)</span>
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fCycleRequire') }}</span>
               <input v-model.number="draftMold.inject_cycle_require" type="number" step="0.5" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fEjectorStroke') }}</span>
+              <input v-model.number="draftMold.mold_ejector_stroke_mm" type="number" step="1" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
               <span class="text-[11px] text-cyan-500 font-medium">{{ t('fAppearanceGrade') }}</span>
@@ -738,8 +895,15 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               </select>
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fEjectorStroke') }}</span>
-              <input v-model.number="draftMold.mold_ejector_stroke_mm" type="number" step="1" class="hmi-input font-mono-num mt-0.5" />
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMoldStructure') }}</span>
+              <select v-model="draftMold.mold_structure" class="hmi-input mt-0.5">
+                <option value="two_plate">Two-Plate (Standard)</option>
+                <option value="three_plate">Three-Plate (Pin Gate)</option>
+                <option value="two_shot">Two-Shot (2K)</option>
+                <option value="overmold">Overmolding</option>
+                <option value="insert">Insert Molding</option>
+                <option value="stack">Stack Mold</option>
+              </select>
             </label>
             <div class="col-span-2">
               <span class="text-[11px] text-cyan-500 font-medium">{{ t('fPartFeatures') }}</span>
@@ -768,17 +932,6 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
                 <input v-model.number="draftMold.product_height_mm" type="number" step="1" placeholder="H (mm)" class="hmi-input font-mono-num" />
               </div>
             </div>
-            <label class="block col-span-2">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMoldStructure') }}</span>
-              <select v-model="draftMold.mold_structure" class="hmi-input mt-0.5">
-                <option value="two_plate">Two-Plate (Standard)</option>
-                <option value="three_plate">Three-Plate (Pin Gate)</option>
-                <option value="two_shot">Two-Shot (2K)</option>
-                <option value="overmold">Overmolding</option>
-                <option value="insert">Insert Molding</option>
-                <option value="stack">Stack Mold</option>
-              </select>
-            </label>
             <div class="col-span-2 flex flex-wrap items-center gap-4 pt-1 text-xs text-[var(--hmi-text-muted)]">
               <label class="inline-flex items-center gap-1.5 cursor-pointer">
                 <input v-model="draftMold.has_slider" type="checkbox" class="accent-cyan-500" />
@@ -799,7 +952,7 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
         <!-- MACHINE FORM -->
         <div v-if="editingKind === 'machines' && draftMachine" class="space-y-3">
           <div class="text-[11px] font-semibold uppercase tracking-wider text-cyan-500">{{ t('coreFieldsTitle') }}</div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <label class="block">
               <span class="text-[11px] text-[var(--hmi-text-muted)]">Machine ID *</span>
               <input v-model="draftMachine.machine_serial_no" class="hmi-input font-mono-num mt-0.5" />
@@ -809,6 +962,11 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <input v-model="draftMachine.machine_trademark" class="hmi-input mt-0.5" />
             </label>
             <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fMachineModel') }}</span>
+              <input v-model="draftMachine.machine_type" class="hmi-input font-mono-num mt-0.5" placeholder="MA1600III" />
+            </label>
+
+            <label class="block">
               <span class="text-[11px] text-cyan-500 font-medium">{{ t('screwDiameter') }} *</span>
               <input v-model.number="draftMachine.injector_screw_diameter_mm" type="number" step="1" class="hmi-input font-mono-num mt-0.5" />
             </label>
@@ -817,14 +975,6 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <input v-model.number="draftMachine.machine_clamp_force_ton" type="number" step="10" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fMaxStroke') }}</span>
-              <input v-model.number="draftMachine.injector_max_injection_stroke_mm" type="number" step="5" class="hmi-input font-mono-num mt-0.5" />
-            </label>
-            <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fHeaterZones') }}</span>
-              <input v-model.number="draftMachine.machine_barrel_temperature_stage" type="number" min="3" max="8" class="hmi-input font-mono-num mt-0.5" />
-            </label>
-            <label class="block col-span-2">
               <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fDriveType') }}</span>
               <select v-model="draftMachine.power_method" class="hmi-input mt-0.5">
                 <option value="hydraulic">Hydraulic</option>
@@ -832,28 +982,100 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
                 <option value="hybrid">Hybrid</option>
               </select>
             </label>
+
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fMaxStroke') }}</span>
+              <input v-model.number="draftMachine.injector_max_injection_stroke_mm" type="number" step="5" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block sm:col-span-2">
+              <span class="text-[11px] text-cyan-500 font-medium">
+                {{ t('fMaxHoldPres') }} ({{ studioState.pressureUnit }})
+              </span>
+              <input v-model.number="draftMachine.injector_max_holding_pressure" type="number" step="5" class="hmi-input font-mono-num mt-0.5" placeholder="140" />
+            </label>
+
+            <!-- All 6 Machine Configurable Stage Counts -->
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fInjStages') }}</span>
+              <input v-model.number="draftMachine.machine_max_injection_stage" type="number" min="1" max="10" class="hmi-input font-mono-num mt-0.5" placeholder="5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fHoldStages') }}</span>
+              <input v-model.number="draftMachine.machine_max_holding_stage" type="number" min="1" max="8" class="hmi-input font-mono-num mt-0.5" placeholder="3" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fMeterStages') }}</span>
+              <input v-model.number="draftMachine.machine_max_metering_stage" type="number" min="1" max="6" class="hmi-input font-mono-num mt-0.5" placeholder="2" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fHeaterZones') }}</span>
+              <input v-model.number="draftMachine.machine_barrel_temperature_stage" type="number" min="3" max="8" class="hmi-input font-mono-num mt-0.5" placeholder="5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fOpenClampStages') }}</span>
+              <input v-model.number="draftMachine.machine_max_opening_and_clamping_stage" type="number" min="2" max="8" class="hmi-input font-mono-num mt-0.5" placeholder="4" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fEjectorStages') }}</span>
+              <input v-model.number="draftMachine.machine_max_ejector_stage" type="number" min="2" max="6" class="hmi-input font-mono-num mt-0.5" placeholder="4" />
+            </label>
           </div>
 
           <button type="button" class="flex items-center gap-1 text-xs text-[var(--hmi-text-muted)] cursor-pointer pt-1" @click="showAdvanced = !showAdvanced">
             <component :is="showAdvanced ? ChevronDown : ChevronRight" class="w-3.5 h-3.5" />
             {{ t('advancedFieldsTitle') }}
           </button>
-          <div v-if="showAdvanced" class="grid grid-cols-2 gap-3 pt-1">
+          <div v-if="showAdvanced" class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Max Pressure (MPa)</span>
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMaxInjPres') }} ({{ studioState.pressureUnit }})</span>
               <input v-model.number="draftMachine.injector_max_injection_pressure" type="number" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Max Velocity (mm/s)</span>
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMaxSetInjPres') }}</span>
+              <input v-model.number="draftMachine.injector_max_set_injection_pressure" type="number" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMaxShotVol') }}</span>
+              <input v-model.number="draftMachine.injector_max_shot_volume_cm3" type="number" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMaxInjVel') }}</span>
               <input v-model.number="draftMachine.injector_max_injection_velocity" type="number" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Max Screw RPM</span>
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMaxHoldVel') }}</span>
+              <input v-model.number="draftMachine.injector_max_holding_velocity" type="number" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMaxScrewRpm') }}</span>
               <input v-model.number="draftMachine.injector_max_screw_rotation_speed" type="number" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Max Shot Vol (cm³)</span>
-              <input v-model.number="draftMachine.injector_max_shot_volume_cm3" type="number" class="hmi-input font-mono-num mt-0.5" />
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fScrewUnit') }}</span>
+              <select v-model="draftMachine.screw_rotation_unit" class="hmi-input font-mono-num mt-0.5">
+                <option value="rpm">rpm</option>
+                <option value="%">%</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMaxMeterPres') }}</span>
+              <input v-model.number="draftMachine.injector_max_set_metering_pressure" type="number" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMaxDecompPres') }}</span>
+              <input v-model.number="draftMachine.injector_max_set_decompression_pressure" type="number" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fSuckbackMm') }}</span>
+              <input v-model.number="draftMachine.after_metering_suckback_mm" type="number" step="0.5" class="hmi-input font-mono-num mt-0.5" placeholder="7.0" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fResponseTime') }}</span>
+              <input v-model.number="draftMachine.response_time" type="number" step="5" class="hmi-input font-mono-num mt-0.5" placeholder="40" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fDoseEfficiency') }}</span>
+              <input v-model.number="draftMachine.dose_efficiency" type="number" step="0.01" min="0.5" max="1.0" class="hmi-input font-mono-num mt-0.5" placeholder="0.92" />
             </label>
             <label class="block">
               <span class="text-[11px] text-cyan-500 font-medium">{{ t('fOpenStrokeMax') }}</span>
@@ -867,9 +1089,41 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fPlastRateMax') }}</span>
               <input v-model.number="draftMachine.max_plasticizing_g_s" type="number" step="0.5" class="hmi-input font-mono-num mt-0.5" />
             </label>
-            <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Max Open/Close Speed (mm/s)</span>
-              <input v-model.number="draftMachine.max_opening_speed_mm_s" type="number" step="10" class="hmi-input font-mono-num mt-0.5" />
+            <div class="col-span-2 sm:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fCloseOpenSpeedMax') }}</span>
+                <div class="grid grid-cols-2 gap-1.5 mt-0.5">
+                  <input v-model.number="draftMachine.max_closing_speed_mm_s" type="number" placeholder="Close" class="hmi-input font-mono-num" />
+                  <input v-model.number="draftMachine.max_opening_speed_mm_s" type="number" placeholder="Open" class="hmi-input font-mono-num" />
+                </div>
+              </div>
+              <div>
+                <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fCloseOpenPresMax') }}</span>
+                <div class="grid grid-cols-2 gap-1.5 mt-0.5">
+                  <input v-model.number="draftMachine.max_closing_pressure_mpa" type="number" step="0.5" placeholder="Close" class="hmi-input font-mono-num" />
+                  <input v-model.number="draftMachine.max_opening_pressure_mpa" type="number" step="0.5" placeholder="Open" class="hmi-input font-mono-num" />
+                </div>
+              </div>
+              <div>
+                <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fEjectSpeedForceMax') }}</span>
+                <div class="grid grid-cols-2 gap-1.5 mt-0.5">
+                  <input v-model.number="draftMachine.max_ejection_speed_mm_s" type="number" placeholder="mm/s" class="hmi-input font-mono-num" />
+                  <input v-model.number="draftMachine.max_ejection_force_kn" type="number" placeholder="kN" class="hmi-input font-mono-num" />
+                </div>
+              </div>
+            </div>
+            <div class="col-span-2 sm:col-span-3">
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fHydCylinderSpecs') }}</span>
+              <div class="grid grid-cols-4 gap-1.5 mt-0.5">
+                <input v-model.number="draftMachine.intensification_ratio" type="number" step="0.1" placeholder="Ratio" class="hmi-input font-mono-num" />
+                <input v-model.number="draftMachine.cylinder_numer" type="number" min="1" placeholder="Count" class="hmi-input font-mono-num" />
+                <input v-model.number="draftMachine.cylinder_diameter" type="number" step="1" placeholder="Bore mm" class="hmi-input font-mono-num" />
+                <input v-model.number="draftMachine.piston_rod_diameter" type="number" step="1" placeholder="Rod mm" class="hmi-input font-mono-num" />
+              </div>
+            </div>
+            <label class="col-span-2 sm:col-span-3 inline-flex items-center gap-1.5 text-xs text-[var(--hmi-text-muted)] cursor-pointer">
+              <input v-model="draftMachine.use_small_size" type="checkbox" class="accent-cyan-500" />
+              <span>{{ t('fUseSmallSize') }}</span>
             </label>
           </div>
         </div>
@@ -877,7 +1131,7 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
         <!-- POLYMER FORM -->
         <div v-if="editingKind === 'polymers' && draftPolymer" class="space-y-3">
           <div class="text-[11px] font-semibold uppercase tracking-wider text-cyan-500">{{ t('coreFieldsTitle') }}</div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <label class="block">
               <span class="text-[11px] text-cyan-500 font-medium">{{ t('fPolyAbbr') }}</span>
               <input v-model="draftPolymer.polymer_abbreviation" class="hmi-input font-mono-num mt-0.5" />
@@ -887,9 +1141,29 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <input v-model="draftPolymer.polymer_trademark" class="hmi-input mt-0.5" />
             </label>
             <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fCrystallinity') }}</span>
+              <select v-model="draftPolymer.crystallinity" class="hmi-input mt-0.5">
+                <option value="semi_crystalline">{{ t('crystSemi') }}</option>
+                <option value="crystalline">{{ t('crystFull') }}</option>
+                <option value="amorphous">{{ t('crystAmorphous') }}</option>
+                <option value="liquid_crystal">{{ t('crystLcp') }}</option>
+                <option value="elastomer">{{ t('crystElastomer') }}</option>
+              </select>
+            </label>
+
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fRecShearSpeed') }}</span>
+              <input v-model.number="draftPolymer.recommend_shear_linear_speed" type="number" step="10" class="hmi-input font-mono-num mt-0.5" placeholder="350" />
+            </label>
+            <label class="block">
               <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fMeltDensity') }}</span>
               <input v-model.number="draftPolymer.melt_density" type="number" step="0.01" class="hmi-input font-mono-num mt-0.5" />
             </label>
+            <label class="block">
+              <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fSolidDensity') }}</span>
+              <input v-model.number="draftPolymer.solid_density" type="number" step="0.01" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+
             <label class="block">
               <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fRecMeltTemp') }}</span>
               <input v-model.number="draftPolymer.recommend_melt_temperature" type="number" class="hmi-input font-mono-num mt-0.5" />
@@ -910,29 +1184,71 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
           </button>
           <div v-if="showAdvanced" class="grid grid-cols-2 gap-3 pt-1">
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Min Melt Temp (°C)</span>
-              <input v-model.number="draftPolymer.min_melt_temperature" type="number" class="hmi-input font-mono-num mt-0.5" />
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fThermalSensitivity') }}</span>
+              <select v-model="draftPolymer.thermal_sensitivity" class="hmi-input mt-0.5">
+                <option value="low">{{ t('sensLow') }}</option>
+                <option value="medium">{{ t('sensMed') }}</option>
+                <option value="high">{{ t('sensHigh') }}</option>
+              </select>
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Max Melt Temp (°C)</span>
-              <input v-model.number="draftPolymer.max_melt_temperature" type="number" class="hmi-input font-mono-num mt-0.5" />
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMaxShearRate') }}</span>
+              <input v-model.number="draftPolymer.max_sheer_rate" type="number" step="1000" class="hmi-input font-mono-num mt-0.5" placeholder="40000" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Shrinkage (%)</span>
-              <input v-model.number="draftPolymer.shrinkage_percent" type="number" step="0.05" class="hmi-input font-mono-num mt-0.5" />
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMaxShearStress') }}</span>
+              <input v-model.number="draftPolymer.max_sheer_stress" type="number" step="0.05" class="hmi-input font-mono-num mt-0.5" placeholder="0.30" />
             </label>
             <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Ejection Temp (°C)</span>
-              <input v-model.number="draftPolymer.ejection_temperature" type="number" class="hmi-input font-mono-num mt-0.5" />
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fRecInjRate') }}</span>
+              <input v-model.number="draftPolymer.recommend_injection_rate" type="number" step="5" class="hmi-input font-mono-num mt-0.5" />
             </label>
-            <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Drying Temp (°C)</span>
-              <input v-model.number="draftPolymer.drying_temp_c" type="number" class="hmi-input font-mono-num mt-0.5" />
-            </label>
-            <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Drying Time (h)</span>
-              <input v-model.number="draftPolymer.drying_time_h" type="number" step="0.5" class="hmi-input font-mono-num mt-0.5" />
-            </label>
+
+            <div>
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMeltTempRange') }}</span>
+              <div class="grid grid-cols-2 gap-1.5 mt-0.5">
+                <input v-model.number="draftPolymer.min_melt_temperature" type="number" placeholder="Min" class="hmi-input font-mono-num" />
+                <input v-model.number="draftPolymer.max_melt_temperature" type="number" placeholder="Max" class="hmi-input font-mono-num" />
+              </div>
+            </div>
+            <div>
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMoldTempRange') }}</span>
+              <div class="grid grid-cols-2 gap-1.5 mt-0.5">
+                <input v-model.number="draftPolymer.min_mold_temperature" type="number" placeholder="Min" class="hmi-input font-mono-num" />
+                <input v-model.number="draftPolymer.max_mold_temperature" type="number" placeholder="Max" class="hmi-input font-mono-num" />
+              </div>
+            </div>
+
+            <div>
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fShrinkageHV') }}</span>
+              <div class="grid grid-cols-2 gap-1.5 mt-0.5">
+                <input v-model.number="draftPolymer.shrinkage_percent" type="number" step="0.05" placeholder="Horiz %" class="hmi-input font-mono-num" />
+                <input v-model.number="draftPolymer.average_vertical_shrinkage" type="number" step="0.05" placeholder="Vert %" class="hmi-input font-mono-num" />
+              </div>
+            </div>
+            <div>
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fEjectTempAlpha') }}</span>
+              <div class="grid grid-cols-2 gap-1.5 mt-0.5">
+                <input v-model.number="draftPolymer.ejection_temperature" type="number" placeholder="°C" class="hmi-input font-mono-num" />
+                <input v-model.number="draftPolymer.thermal_diffusivity" type="number" step="0.005" placeholder="α" class="hmi-input font-mono-num" />
+              </div>
+            </div>
+
+            <div>
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fDegradResidence') }}</span>
+              <div class="grid grid-cols-2 gap-1.5 mt-0.5">
+                <input v-model.number="draftPolymer.degradation_temperature" type="number" placeholder="°C" class="hmi-input font-mono-num" />
+                <input v-model.number="draftPolymer.barrel_residence_time" type="number" step="0.5" placeholder="min" class="hmi-input font-mono-num" />
+              </div>
+            </div>
+            <div>
+              <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fDryingSpec') }}</span>
+              <div class="grid grid-cols-2 gap-1.5 mt-0.5">
+                <input v-model.number="draftPolymer.drying_temp_c" type="number" placeholder="°C" class="hmi-input font-mono-num" />
+                <input v-model.number="draftPolymer.drying_time_h" type="number" step="0.5" placeholder="h" class="hmi-input font-mono-num" />
+              </div>
+            </div>
+
             <label class="block">
               <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fFillerType') }}</span>
               <select v-model="draftPolymer.filler" class="hmi-input mt-0.5">
@@ -966,13 +1282,9 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <span class="text-[11px] text-cyan-500 font-medium">{{ t('fRegrindPct') }}</span>
               <input v-model.number="draftPolymer.regrind_percent" type="number" min="0" max="100" step="5" class="hmi-input font-mono-num mt-0.5" />
             </label>
-            <label class="block">
+            <label class="block col-span-2">
               <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fMasterbatchPct') }}</span>
               <input v-model.number="draftPolymer.masterbatch_percent" type="number" min="0" max="20" step="0.5" class="hmi-input font-mono-num mt-0.5" />
-            </label>
-            <label class="block">
-              <span class="text-[11px] text-[var(--hmi-text-soft)]">Thermal Diffusivity α (mm²/s)</span>
-              <input v-model.number="draftPolymer.thermal_diffusivity" type="number" step="0.005" class="hmi-input font-mono-num mt-0.5" />
             </label>
           </div>
         </div>

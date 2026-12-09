@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import {
   AlertTriangle,
   ArrowRight,
+  ChevronDown,
+  ChevronRight,
   Code2,
   Database,
   ExternalLink,
   Play,
   Printer,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-vue-next'
 import {
@@ -38,6 +41,7 @@ import ParameterMatrix from './ParameterMatrix.vue'
 import DefectTuningPanel from './DefectTuningPanel.vue'
 
 const { t, locale } = useI18n()
+const showRunAdvanced = ref(false)
 
 const currentResponse = computed(() => studioState.currentRun?.response ?? null)
 
@@ -363,6 +367,96 @@ function generateFreshJobId() {
                 <AlertTriangle class="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 <span>{{ t('shotWeightMissingWarn') }}</span>
               </div>
+
+              <!-- Collapsible Run-Level Phase / Strategy / Stage Count Overrides -->
+              <div class="pt-1">
+                <button
+                  type="button"
+                  class="flex items-center justify-between w-full text-left text-[11px] font-medium text-[var(--hmi-text-muted)] hover:text-[var(--hmi-text)] cursor-pointer"
+                  @click="showRunAdvanced = !showRunAdvanced"
+                >
+                  <span class="inline-flex items-center gap-1.5">
+                    <SlidersHorizontal class="w-3.5 h-3.5 text-cyan-500" />
+                    <span>{{ t('runAdvancedOverrides') }}</span>
+                  </span>
+                  <component :is="showRunAdvanced ? ChevronDown : ChevronRight" class="w-3.5 h-3.5" />
+                </button>
+
+                <div v-if="showRunAdvanced" class="grid grid-cols-2 gap-2 mt-2">
+                  <label class="block">
+                    <span class="text-[10.5px] text-[var(--hmi-text-soft)]">{{ t('fTrialPhase') }}</span>
+                    <select v-model="studioState.overrides.phase" class="hmi-input font-mono-num mt-0.5">
+                      <option :value="undefined">Auto (T1 / T2 / T3)</option>
+                      <option value="T1">T1</option>
+                      <option value="T2">T2</option>
+                      <option value="T3">T3</option>
+                      <option value="OQ">OQ</option>
+                      <option value="PQ">PQ</option>
+                    </select>
+                  </label>
+                  <label class="block">
+                    <span class="text-[10.5px] text-[var(--hmi-text-soft)]">{{ t('fInitStrategy') }}</span>
+                    <select v-model="studioState.overrides.init_strategy" class="hmi-input font-mono-num mt-0.5">
+                      <option :value="undefined">profile (Default)</option>
+                      <option value="profile">profile</option>
+                      <option value="auto">auto</option>
+                      <option value="midpoint">midpoint</option>
+                      <option value="legacy">legacy</option>
+                    </select>
+                  </label>
+                  <label class="block">
+                    <span class="text-[10.5px] text-[var(--hmi-text-soft)]">{{ t('mActualMoldTemp') }}</span>
+                    <input
+                      v-model.number="studioState.overrides.actual_mould_temp"
+                      type="number"
+                      step="0.5"
+                      class="hmi-input font-mono-num mt-0.5"
+                      placeholder="60"
+                    />
+                  </label>
+                  <label class="block">
+                    <span class="text-[10.5px] text-[var(--hmi-text-soft)]">{{ t('fDoseEfficiency') }}</span>
+                    <input
+                      v-model.number="studioState.overrides.dose_efficiency"
+                      type="number"
+                      step="0.01"
+                      min="0.5"
+                      max="1.0"
+                      class="hmi-input font-mono-num mt-0.5"
+                      placeholder="0.92"
+                    />
+                  </label>
+                  <div class="col-span-2">
+                    <span class="text-[10.5px] text-[var(--hmi-text-soft)]">{{ t('fForceStages') }}</span>
+                    <div class="grid grid-cols-3 gap-1.5 mt-0.5">
+                      <input
+                        v-model.number="studioState.overrides.injection_stage"
+                        type="number"
+                        min="1"
+                        max="6"
+                        class="hmi-input font-mono-num"
+                        placeholder="Inj (Auto)"
+                      />
+                      <input
+                        v-model.number="studioState.overrides.holding_stage"
+                        type="number"
+                        min="1"
+                        max="5"
+                        class="hmi-input font-mono-num"
+                        placeholder="Hold (Auto)"
+                      />
+                      <input
+                        v-model.number="studioState.overrides.metering_stage"
+                        type="number"
+                        min="1"
+                        max="4"
+                        class="hmi-input font-mono-num"
+                        placeholder="Meter (Auto)"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <!-- Compute First-Shot CTA -->
@@ -386,8 +480,10 @@ function generateFreshJobId() {
           <DefectTuningPanel
             v-model:selected-defects="studioState.selectedDefects"
             v-model:optimization-objective="studioState.optimizationObjective"
+            v-model:opt-strategy="studioState.optStrategy"
             v-model:quality-guardrails="studioState.qualityGuardrails"
             v-model:max-cycle-time-s="studioState.maxCycleTimeS"
+            v-model:target-yield-percent="studioState.targetYieldPercent"
             v-model:measurements="studioState.measurements"
             :pressure-unit="studioState.pressureUnit"
             :loading="studioState.loadingCalc"
