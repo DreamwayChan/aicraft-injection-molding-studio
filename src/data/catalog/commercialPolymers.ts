@@ -263,17 +263,64 @@ export const COMMERCIAL_POLYMER_FAMILIES: string[] = Array.from(
   new Set(COMMERCIAL_POLYMERS.map((p) => p.family)),
 )
 
+function inferPolymerPhysics(abbrRaw: string): {
+  crystallinity: NonNullable<PolymerAsset['crystallinity']>
+  shearSpeedMmS: number
+  maxShearRate: number
+  thermalSensitivity: NonNullable<PolymerAsset['thermal_sensitivity']>
+} {
+  const ab = abbrRaw.toUpperCase()
+  if (ab.includes('LCP')) {
+    return { crystallinity: 'liquid_crystal', shearSpeedMmS: 300, maxShearRate: 50000, thermalSensitivity: 'low' }
+  }
+  if (ab.includes('TPU') || ab.includes('TPE') || ab.includes('TPV')) {
+    return { crystallinity: 'elastomer', shearSpeedMmS: 250, maxShearRate: 30000, thermalSensitivity: 'medium' }
+  }
+  if (ab.includes('POM') || ab.includes('PVC')) {
+    return {
+      crystallinity: ab.includes('POM') ? 'crystalline' : 'amorphous',
+      shearSpeedMmS: 220,
+      maxShearRate: 30000,
+      thermalSensitivity: 'high',
+    }
+  }
+  if (
+    ab.startsWith('PP') ||
+    ab.startsWith('PE') ||
+    ab.includes('HDPE') ||
+    ab.includes('LDPE')
+  ) {
+    return { crystallinity: 'semi_crystalline', shearSpeedMmS: 650, maxShearRate: 100000, thermalSensitivity: 'low' }
+  }
+  if (
+    ab.startsWith('PA') ||
+    ab.includes('PBT') ||
+    ab.includes('PET') ||
+    ab.includes('PPS') ||
+    ab.includes('PEEK')
+  ) {
+    return { crystallinity: 'semi_crystalline', shearSpeedMmS: 420, maxShearRate: 60000, thermalSensitivity: 'medium' }
+  }
+  return { crystallinity: 'amorphous', shearSpeedMmS: 300, maxShearRate: 40000, thermalSensitivity: 'medium' }
+}
+
 export function toPolymerAsset(spec: CommercialPolymerSpec): PolymerAsset {
+  const inferred = inferPolymerPhysics(spec.abbreviation)
   return {
     id: `poly-${spec.abbreviation.toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now()}`,
     isPreset: false,
     polymer_abbreviation: spec.abbreviation,
     polymer_trademark: `${spec.supplier} ${spec.grade}`,
+    crystallinity: inferred.crystallinity,
+    thermal_sensitivity: inferred.thermalSensitivity,
     melt_density: spec.melt_density,
+    solid_density: Number((spec.melt_density * 1.13).toFixed(2)),
     recommend_melt_temperature: spec.recommend_melt_temperature,
     min_melt_temperature: spec.min_melt_temperature,
     max_melt_temperature: spec.max_melt_temperature,
     recommend_mold_temperature: spec.recommend_mold_temperature,
+    recommend_shear_linear_speed: inferred.shearSpeedMmS,
+    max_sheer_rate: inferred.maxShearRate,
     ejection_temperature: spec.ejection_temperature,
     thermal_diffusivity: spec.thermal_diffusivity,
     shrinkage_percent: spec.shrinkage_percent,

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ChevronDown, ChevronRight, Gauge, ShieldCheck, Sparkles, X } from 'lucide-vue-next'
+import { ChevronDown, ChevronRight, Gauge, MapPin, ShieldCheck, Sparkles, X } from 'lucide-vue-next'
 import type {
+  DefectFeedback,
   DefectLevel,
+  DefectPosition,
   FieldMeasurements,
+  OptStrategy,
   OptimizationObjective,
   PressureUnit,
   QualityGuardrail,
@@ -15,8 +18,10 @@ import { useI18n, type MessageKey } from '../i18n'
 const props = defineProps<{
   selectedDefects: SelectedDefect[]
   optimizationObjective: OptimizationObjective
+  optStrategy?: OptStrategy
   qualityGuardrails: QualityGuardrail[]
   maxCycleTimeS?: number
+  targetYieldPercent?: number
   measurements: FieldMeasurements
   pressureUnit: PressureUnit
   loading: boolean
@@ -25,8 +30,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:selectedDefects', val: SelectedDefect[]): void
   (e: 'update:optimizationObjective', val: OptimizationObjective): void
+  (e: 'update:optStrategy', val: OptStrategy): void
   (e: 'update:qualityGuardrails', val: QualityGuardrail[]): void
   (e: 'update:maxCycleTimeS', val: number | undefined): void
+  (e: 'update:targetYieldPercent', val: number | undefined): void
   (e: 'update:measurements', val: FieldMeasurements): void
   (e: 'runOptimize'): void
 }>()
@@ -84,6 +91,14 @@ function updateMaxCycle(raw: string) {
   emit('update:maxCycleTimeS', num !== undefined && !Number.isNaN(num) && num > 0 ? num : undefined)
 }
 
+function updateTargetYield(raw: string) {
+  const num = raw.trim() === '' ? undefined : Number(raw)
+  emit(
+    'update:targetYieldPercent',
+    num !== undefined && !Number.isNaN(num) && num > 0 && num <= 100 ? num : undefined,
+  )
+}
+
 const canRunOptimize = computed(
   () => props.selectedDefects.length > 0 || props.optimizationObjective !== 'defect_elimination',
 )
@@ -102,6 +117,20 @@ const levels: { id: DefectLevel; labelKey: 'severityMild' | 'severityModerate' |
   { id: 'critical', labelKey: 'severityCritical', cls: 'bg-rose-500/15 text-rose-400 border-rose-500/35' },
 ]
 
+const positions: { id: DefectPosition; labelKey: 'posUnspecified' | 'posNearGate' | 'posPartBody' | 'posFarGate' }[] = [
+  { id: 'unspecified', labelKey: 'posUnspecified' },
+  { id: 'near_gate', labelKey: 'posNearGate' },
+  { id: 'part_body', labelKey: 'posPartBody' },
+  { id: 'far_gate', labelKey: 'posFarGate' },
+]
+
+const feedbackOptions: { id: '' | DefectFeedback; labelKey: 'fbNone' | 'fbGood' | 'fbUnchanged' | 'fbBad'; cls: string }[] = [
+  { id: '', labelKey: 'fbNone', cls: 'bg-slate-500/15 text-[var(--hmi-text)] border-slate-400/40' },
+  { id: 'good', labelKey: 'fbGood', cls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/40' },
+  { id: 'unchanged', labelKey: 'fbUnchanged', cls: 'bg-amber-500/15 text-amber-500 border-amber-500/40' },
+  { id: 'bad', labelKey: 'fbBad', cls: 'bg-rose-500/15 text-rose-500 border-rose-500/40' },
+]
+
 function isSelected(code: string): boolean {
   return props.selectedDefects.some((d) => d.desc === code)
 }
@@ -113,7 +142,10 @@ function toggleDefect(code: string) {
       props.selectedDefects.filter((d) => d.desc !== code),
     )
   } else {
-    emit('update:selectedDefects', [...props.selectedDefects, { desc: code, level: 'moderate' }])
+    emit('update:selectedDefects', [
+      ...props.selectedDefects,
+      { desc: code, level: 'moderate', position: 'unspecified' },
+    ])
   }
 }
 
@@ -121,6 +153,22 @@ function setLevel(code: string, level: DefectLevel) {
   emit(
     'update:selectedDefects',
     props.selectedDefects.map((d) => (d.desc === code ? { ...d, level } : d)),
+  )
+}
+
+function setPosition(code: string, position: DefectPosition) {
+  emit(
+    'update:selectedDefects',
+    props.selectedDefects.map((d) => (d.desc === code ? { ...d, position } : d)),
+  )
+}
+
+function setFeedback(code: string, fb: '' | DefectFeedback) {
+  emit(
+    'update:selectedDefects',
+    props.selectedDefects.map((d) =>
+      d.desc === code ? { ...d, feedback: fb || undefined } : d,
+    ),
   )
 }
 
@@ -205,17 +253,45 @@ function updateMeasure(key: keyof FieldMeasurements, raw: string) {
               {{ t(gr.labelKey) }}
             </button>
           </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="block">
+              <span class="text-[10.5px] text-[var(--hmi-text-soft)]">{{ t('maxCycleLabel') }}</span>
+              <input
+                type="number"
+                step="0.5"
+                min="2"
+                class="hmi-input font-mono-num mt-0.5"
+                placeholder="28.0"
+                :value="maxCycleTimeS ?? ''"
+                @input="updateMaxCycle(($event.target as HTMLInputElement).value)"
+              />
+            </label>
+            <label class="block">
+              <span class="text-[10.5px] text-[var(--hmi-text-soft)]">{{ t('targetYieldLabel') }}</span>
+              <input
+                type="number"
+                step="0.5"
+                min="50"
+                max="100"
+                class="hmi-input font-mono-num mt-0.5"
+                placeholder="98.5"
+                :value="targetYieldPercent ?? ''"
+                @input="updateTargetYield(($event.target as HTMLInputElement).value)"
+              />
+            </label>
+          </div>
           <label class="block">
-            <span class="text-[10.5px] text-[var(--hmi-text-soft)]">{{ t('maxCycleLabel') }}</span>
-            <input
-              type="number"
-              step="0.5"
-              min="2"
+            <span class="text-[10.5px] text-[var(--hmi-text-soft)]">{{ t('optStrategyLabel') }}</span>
+            <select
               class="hmi-input font-mono-num mt-0.5"
-              placeholder="28.0"
-              :value="maxCycleTimeS ?? ''"
-              @input="updateMaxCycle(($event.target as HTMLInputElement).value)"
-            />
+              :value="optStrategy || 'fuzzy'"
+              @change="emit('update:optStrategy', ($event.target as HTMLSelectElement).value as OptStrategy)"
+            >
+              <option value="fuzzy">fuzzy (Rule.dat + Physics Guards)</option>
+              <option value="auto">auto</option>
+              <option value="tsk">tsk</option>
+              <option value="hybrid">hybrid</option>
+            </select>
           </label>
         </div>
       </div>
@@ -331,6 +407,53 @@ function updateMeasure(key: keyof FieldMeasurements, raw: string) {
           >
             {{ t(lv.labelKey) }}
           </button>
+        </div>
+
+        <!-- Defect Position Selector (未指定 / 近浇口 / 制品主体 / 远浇口) -->
+        <div class="mt-2 pt-1.5 border-t border-[var(--hmi-border)]/70 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1 text-[10.5px] font-medium text-[var(--hmi-text-muted)]">
+              <MapPin class="w-3 h-3 text-cyan-500" />
+              {{ t('defectPosLabel') }}
+            </span>
+          </div>
+          <div class="grid grid-cols-4 gap-1">
+            <button
+              v-for="pos in positions"
+              :key="pos.id"
+              type="button"
+              class="py-1 px-1 rounded border text-[10.5px] font-medium transition-colors cursor-pointer truncate"
+              :class="
+                (sel.position || 'unspecified') === pos.id
+                  ? 'bg-cyan-500/15 border-cyan-500/45 text-cyan-600 dark:text-cyan-300 font-semibold'
+                  : 'border-[var(--hmi-border)] bg-transparent text-[var(--hmi-text-soft)] hover:text-[var(--hmi-text)]'
+              "
+              @click="setPosition(sel.desc, pos.id)"
+            >
+              {{ t(pos.labelKey) }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Prior-Shot Feedback -->
+        <div class="mt-1.5 flex items-center justify-between gap-1.5">
+          <span class="text-[10px] text-[var(--hmi-text-soft)] shrink-0">{{ t('defectFeedbackLabel') }}</span>
+          <div class="grid grid-cols-4 gap-1 flex-1 max-w-[210px]">
+            <button
+              v-for="fb in feedbackOptions"
+              :key="fb.id || 'none'"
+              type="button"
+              class="py-0.5 px-1 rounded border text-[10px] transition-colors cursor-pointer truncate"
+              :class="
+                (sel.feedback || '') === fb.id
+                  ? fb.cls
+                  : 'border-[var(--hmi-border)] bg-transparent text-[var(--hmi-text-soft)] hover:text-[var(--hmi-text)]'
+              "
+              @click="setFeedback(sel.desc, fb.id)"
+            >
+              {{ t(fb.labelKey) }}
+            </button>
+          </div>
         </div>
       </div>
     </div>

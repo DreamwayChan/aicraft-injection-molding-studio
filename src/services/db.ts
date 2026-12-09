@@ -1,6 +1,55 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { toRaw } from 'vue'
 import type { MachineAsset, MoldAsset, PolymerAsset, RunRecord } from '../types/aicraft'
 import { PRESET_MACHINES, PRESET_MOLDS, PRESET_POLYMERS } from '../data/presets'
+
+/**
+ * Recursively unwraps Vue 3 reactive Proxies and strips non-cloneable values
+ * (functions, symbols, undefined, and NaN from cleared v-model.number inputs)
+ * so IndexedDB IDBObjectStore.put / bulkPut never throws DataCloneError.
+ */
+export function toStorable<T>(input: T): T {
+  const seen = new WeakMap<object, unknown>()
+
+  function clean(val: unknown): unknown {
+    if (val === null || val === undefined) return undefined
+    const t = typeof val
+    if (t === 'string' || t === 'boolean') return val
+    if (t === 'number') return Number.isFinite(val as number) ? val : undefined
+    if (t === 'function' || t === 'symbol') return undefined
+    if (t === 'bigint') return Number(val)
+
+    const raw = toRaw(val as object)
+    if (raw instanceof Date) return new Date(raw.getTime())
+    if (raw instanceof RegExp) return raw.source
+    if (seen.has(raw)) return undefined
+
+    if (Array.isArray(raw)) {
+      const arr: unknown[] = []
+      seen.set(raw, arr)
+      for (const item of raw) {
+        const cleaned = clean(item)
+        if (cleaned !== undefined) {
+          arr.push(cleaned)
+        }
+      }
+      return arr
+    }
+
+    const out: Record<string, unknown> = {}
+    seen.set(raw, out)
+    for (const [k, v] of Object.entries(raw)) {
+      const cleaned = clean(v)
+      if (cleaned !== undefined) {
+        out[k] = cleaned
+      }
+    }
+    return out
+  }
+
+  const res = clean(input)
+  return (res === undefined ? ({} as T) : (res as T))
+}
 
 class AICraftStudioDB extends Dexie {
   machines!: EntityTable<MachineAsset, 'id'>
@@ -28,21 +77,21 @@ export async function ensureSeeded(): Promise<void> {
     db.polymers.count(),
   ])
   if (mCount === 0) {
-    await db.machines.bulkPut(PRESET_MACHINES.map((x) => ({ ...x })))
+    await db.machines.bulkPut(PRESET_MACHINES.map((x) => toStorable(x)))
   }
   if (moCount === 0) {
-    await db.molds.bulkPut(PRESET_MOLDS.map((x) => ({ ...x })))
+    await db.molds.bulkPut(PRESET_MOLDS.map((x) => toStorable(x)))
   }
   if (pCount === 0) {
-    await db.polymers.bulkPut(PRESET_POLYMERS.map((x) => ({ ...x })))
+    await db.polymers.bulkPut(PRESET_POLYMERS.map((x) => toStorable(x)))
   }
 }
 
 export async function restoreDefaultPresets(): Promise<void> {
   await Promise.all([
-    db.machines.bulkPut(PRESET_MACHINES.map((x) => ({ ...x }))),
-    db.molds.bulkPut(PRESET_MOLDS.map((x) => ({ ...x }))),
-    db.polymers.bulkPut(PRESET_POLYMERS.map((x) => ({ ...x }))),
+    db.machines.bulkPut(PRESET_MACHINES.map((x) => toStorable(x))),
+    db.molds.bulkPut(PRESET_MOLDS.map((x) => toStorable(x))),
+    db.polymers.bulkPut(PRESET_POLYMERS.map((x) => toStorable(x))),
   ])
 }
 
@@ -83,10 +132,10 @@ export async function importWorkspaceJson(rawText: string): Promise<{
   if (!parsed || typeof parsed !== 'object') {
     throw new Error('Invalid JSON backup file')
   }
-  const machines = Array.isArray(parsed.machines) ? parsed.machines : []
-  const molds = Array.isArray(parsed.molds) ? parsed.molds : []
-  const polymers = Array.isArray(parsed.polymers) ? parsed.polymers : []
-  const runs = Array.isArray(parsed.runs) ? parsed.runs : []
+  const machines = Array.isArray(parsed.machines) ? parsed.machines.map((x) => toStorable(x)) : []
+  const molds = Array.isArray(parsed.molds) ? parsed.molds.map((x) => toStorable(x)) : []
+  const polymers = Array.isArray(parsed.polymers) ? parsed.polymers.map((x) => toStorable(x)) : []
+  const runs = Array.isArray(parsed.runs) ? parsed.runs.map((x) => toStorable(x)) : []
 
   if (machines.length) await db.machines.bulkPut(machines)
   if (molds.length) await db.molds.bulkPut(molds)

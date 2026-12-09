@@ -6,17 +6,19 @@ import type {
   MachineAsset,
   MoldAsset,
   NavTab,
+  OptStrategy,
   OptimizationObjective,
   PolymerAsset,
   PressureUnit,
   QualityGuardrail,
+  RunOverrides,
   RunRecord,
   SelectedDefect,
   ThemeMode,
   TrialPhase,
 } from '../types/aicraft'
 import { SHOWCASE_CASES } from '../data/presets'
-import { db, ensureSeeded, restoreDefaultPresets } from '../services/db'
+import { db, ensureSeeded, restoreDefaultPresets, toStorable } from '../services/db'
 import {
   ApiClientError,
   DEFAULT_API_BASE,
@@ -121,17 +123,26 @@ export const studioState = reactive({
 
   // Quick overrides for current run
   overrides: {
-    product_ave_thickness: undefined as number | undefined,
-    injector_screw_diameter_mm: undefined as number | undefined,
-    target_shot_weight_g: undefined as number | undefined,
-    product_max_length: undefined as number | undefined,
-    machine_clamp_force_ton: undefined as number | undefined,
-  },
+    product_ave_thickness: undefined,
+    injector_screw_diameter_mm: undefined,
+    target_shot_weight_g: undefined,
+    product_max_length: undefined,
+    machine_clamp_force_ton: undefined,
+    actual_mould_temp: undefined,
+    dose_efficiency: undefined,
+    injection_stage: undefined,
+    holding_stage: undefined,
+    metering_stage: undefined,
+    init_strategy: undefined,
+    phase: undefined,
+  } as RunOverrides,
 
   // Defect & Multi-objective tuning state
   selectedDefects: [] as SelectedDefect[],
   optimizationObjective: 'defect_elimination' as OptimizationObjective,
+  optStrategy: 'fuzzy' as OptStrategy,
   maxCycleTimeS: undefined as number | undefined,
+  targetYieldPercent: undefined as number | undefined,
   qualityGuardrails: [] as QualityGuardrail[],
   measurements: {} as FieldMeasurements,
 
@@ -284,10 +295,22 @@ export function loadShowcaseCase(caseId: string, stage: 't1' | 't2' = 't1', from
     target_shot_weight_g: undefined,
     product_max_length: undefined,
     machine_clamp_force_ton: undefined,
+    actual_mould_temp: undefined,
+    dose_efficiency: undefined,
+    injection_stage: undefined,
+    holding_stage: undefined,
+    metering_stage: undefined,
+    init_strategy: undefined,
+    phase: undefined,
   }
-  studioState.selectedDefects = stage === 't2' ? sc.optimizeDefects.map((d) => ({ ...d })) : []
+  studioState.selectedDefects =
+    stage === 't2'
+      ? sc.optimizeDefects.map((d) => ({ position: 'unspecified', ...d }))
+      : []
   studioState.optimizationObjective = 'defect_elimination'
+  studioState.optStrategy = 'fuzzy'
   studioState.maxCycleTimeS = undefined
+  studioState.targetYieldPercent = undefined
   studioState.qualityGuardrails = []
   studioState.currentRun = makeShowcaseRunRecord(sc.id, stage)
   studioState.calcError = ''
@@ -456,14 +479,17 @@ export async function executeFirstShot(): Promise<boolean> {
   studioState.calcError = ''
   studioState.calcErrorCode = ''
 
+  const chosenPhase: TrialPhase = studioState.overrides.phase || 'T1'
   const payload = buildFirstShotPayload({
     jobId: studioState.activeJobId,
     machine,
     mold,
     polymer,
     pressureUnit: studioState.pressureUnit,
-    phase: 'T1',
+    phase: chosenPhase,
+    optimizationObjective: studioState.optimizationObjective,
     maxCycleTimeS: studioState.maxCycleTimeS,
+    targetYieldPercent: studioState.targetYieldPercent,
     qualityGuardrails: studioState.qualityGuardrails,
     overrides: studioState.overrides,
   })
@@ -472,11 +498,11 @@ export async function executeFirstShot(): Promise<boolean> {
     const response = await callFirstShot(studioState.apiBaseUrl, studioState.apiKey, payload)
     updateQuotaFromResponse(response)
 
-    const record: RunRecord = {
+    const record = toStorable<RunRecord>({
       id: `run-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       jobId: studioState.activeJobId.trim() || `JOB-${Date.now().toString().slice(-4)}`,
       round: 1,
-      phase: 'T1',
+      phase: chosenPhase,
       mode: 'first_shot',
       isDemo: false,
       createdAt: Date.now(),
@@ -489,7 +515,7 @@ export async function executeFirstShot(): Promise<boolean> {
       pressureUnit: studioState.pressureUnit,
       requestBody: payload,
       response,
-    }
+    })
     await db.runs.put(record)
     await refreshVault()
 
@@ -523,7 +549,7 @@ export async function executeOptimize(): Promise<boolean> {
 
   const baseRun = studioState.currentRun
   const nextRound = baseRun && !baseRun.isDemo ? baseRun.round + 1 : 2
-  const nextPhase: TrialPhase = nextRound === 2 ? 'T2' : 'T3'
+  const nextPhase: TrialPhase = studioState.overrides.phase || (nextRound === 2 ? 'T2' : 'T3')
 
   studioState.loadingCalc = true
   studioState.calcError = ''
@@ -536,7 +562,9 @@ export async function executeOptimize(): Promise<boolean> {
     useArchiveLink: Boolean(baseRun && !baseRun.isDemo),
     defects: studioState.selectedDefects,
     optimizationObjective: studioState.optimizationObjective,
+    optStrategy: studioState.optStrategy,
     maxCycleTimeS: studioState.maxCycleTimeS,
+    targetYieldPercent: studioState.targetYieldPercent,
     qualityGuardrails: studioState.qualityGuardrails,
     measurements: studioState.measurements,
     machine,
@@ -544,6 +572,7 @@ export async function executeOptimize(): Promise<boolean> {
     polymer,
     pressureUnit: studioState.pressureUnit,
     phase: nextPhase,
+    overrides: studioState.overrides,
   })
 
   try {
@@ -564,7 +593,7 @@ export async function executeOptimize(): Promise<boolean> {
     }
 
     const prevFlat = baseRun ? extractCurrentFlatParams(baseRun.response) : undefined
-    const record: RunRecord = {
+    const record = toStorable<RunRecord>({
       id: `run-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       jobId: baseRun && !baseRun.isDemo ? baseRun.jobId : studioState.activeJobId,
       round: nextRound,
@@ -587,7 +616,7 @@ export async function executeOptimize(): Promise<boolean> {
       requestBody: payload,
       response,
       previousParams: prevFlat,
-    }
+    })
     await db.runs.put(record)
     await refreshVault()
 
@@ -655,7 +684,7 @@ export function loadRunIntoCockpit(run: RunRecord) {
 }
 
 export async function saveMachine(asset: MachineAsset) {
-  await db.machines.put({ ...asset, updatedAt: Date.now() })
+  await db.machines.put(toStorable({ ...asset, updatedAt: Date.now() }))
   await refreshVault()
 }
 
@@ -668,7 +697,7 @@ export async function deleteMachine(id: string) {
 }
 
 export async function saveMold(asset: MoldAsset) {
-  await db.molds.put({ ...asset, updatedAt: Date.now() })
+  await db.molds.put(toStorable({ ...asset, updatedAt: Date.now() }))
   await refreshVault()
 }
 
@@ -681,7 +710,7 @@ export async function deleteMold(id: string) {
 }
 
 export async function savePolymer(asset: PolymerAsset) {
-  await db.polymers.put({ ...asset, updatedAt: Date.now() })
+  await db.polymers.put(toStorable({ ...asset, updatedAt: Date.now() }))
   await refreshVault()
 }
 

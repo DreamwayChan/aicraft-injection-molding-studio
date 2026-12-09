@@ -4,10 +4,12 @@ import type {
   KeyStatusInfo,
   MachineAsset,
   MoldAsset,
+  OptStrategy,
   OptimizationObjective,
   PolymerAsset,
   PressureUnit,
   QualityGuardrail,
+  RunOverrides,
   SelectedDefect,
   TrialPhase,
 } from '../types/aicraft'
@@ -54,7 +56,7 @@ function cleanObject<T extends Record<string, unknown>>(obj: T): Record<string, 
   const out: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(obj)) {
     if (v === undefined || v === null || v === '') continue
-    if (typeof v === 'number' && Number.isNaN(v)) continue
+    if (typeof v === 'number' && !Number.isFinite(v)) continue
     out[k] = v
   }
   return out
@@ -72,76 +74,105 @@ export function computeEffectiveShotWeight(mold: Partial<MoldAsset>): number | u
   return undefined
 }
 
-export function buildFirstShotPayload(params: {
-  jobId: string
-  machine: MachineAsset
-  mold: MoldAsset
-  polymer: PolymerAsset
-  pressureUnit: PressureUnit
-  phase?: TrialPhase
-  maxCycleTimeS?: number
-  qualityGuardrails?: QualityGuardrail[]
-  overrides?: {
-    product_ave_thickness?: number
-    injector_screw_diameter_mm?: number
-    target_shot_weight_g?: number
-    product_max_length?: number
-    machine_clamp_force_ton?: number
-    actual_mould_temp?: number
+export function computeDerivedGateAreaCm2(mold: Partial<MoldAsset>): number | undefined {
+  if (mold.gate_shape === 'rectangle') {
+    const l = Number(mold.gate_length)
+    const w = Number(mold.gate_width)
+    if (Number.isFinite(l) && l > 0 && Number.isFinite(w) && w > 0) {
+      return Number(((l * w) / 100).toFixed(4))
+    }
+  } else if (mold.gate_shape === 'circle') {
+    const r = Number(mold.gate_radius)
+    if (Number.isFinite(r) && r > 0) {
+      return Number(((Math.PI * r * r) / 100).toFixed(4))
+    }
   }
-}): Record<string, unknown> {
-  const {
-    jobId,
-    machine,
-    mold,
-    polymer,
-    pressureUnit,
-    phase = 'T1',
-    maxCycleTimeS,
-    qualityGuardrails,
-    overrides = {},
-  } = params
+  return undefined
+}
 
-  const polymerBody = cleanObject({
+function buildPolymerContext(polymer: PolymerAsset): Record<string, unknown> {
+  return cleanObject({
     polymer_abbreviation: polymer.polymer_abbreviation,
     polymer_trademark: polymer.polymer_trademark,
+    crystallinity: polymer.crystallinity,
+    polymer_type: polymer.polymer_type ?? polymer.crystallinity,
+    category: polymer.crystallinity,
     melt_density: polymer.melt_density,
+    solid_density: polymer.solid_density,
     recommend_melt_temperature: polymer.recommend_melt_temperature,
     recommend_mold_temperature: polymer.recommend_mold_temperature,
+    recommend_shear_linear_speed: polymer.recommend_shear_linear_speed,
     recommend_back_pressure: polymer.recommend_back_pressure,
+    recommend_injection_rate: polymer.recommend_injection_rate,
     min_melt_temperature: polymer.min_melt_temperature,
     max_melt_temperature: polymer.max_melt_temperature,
+    min_mold_temperature: polymer.min_mold_temperature,
+    max_mold_temperature: polymer.max_mold_temperature,
+    max_sheer_rate: polymer.max_sheer_rate,
+    max_sheer_stress: polymer.max_sheer_stress,
+    thermal_sensitivity: polymer.thermal_sensitivity,
+    degradation_temperature: polymer.degradation_temperature,
+    barrel_residence_time: polymer.barrel_residence_time,
     shrinkage_percent: polymer.shrinkage_percent,
+    average_horizontal_shrinkage: polymer.shrinkage_percent,
+    average_vertical_shrinkage: polymer.average_vertical_shrinkage,
     ejection_temperature: polymer.ejection_temperature,
     thermal_diffusivity: polymer.thermal_diffusivity,
     drying_temp_c: polymer.drying_temp_c,
     drying_time_h: polymer.drying_time_h,
     filler: polymer.filler,
+    filler_type: polymer.filler_type ?? polymer.filler,
     filler_percentage: polymer.filler_percentage,
     flame_retardant_ul94: polymer.flame_retardant_ul94,
     regrind_percent: polymer.regrind_percent,
     masterbatch_percent: polymer.masterbatch_percent,
   })
+}
 
-  const moldBody = cleanObject({
+function buildMoldContext(
+  mold: MoldAsset,
+  overrides: RunOverrides = {},
+): Record<string, unknown> {
+  const effectiveFlow =
+    overrides.product_max_length ?? mold.flow_length ?? mold.product_max_length
+  const effectiveGateArea = mold.gate_area ?? computeDerivedGateAreaCm2(mold)
+  const effectiveValveMode =
+    mold.valve_gate_mode && mold.valve_gate_mode !== 'none'
+      ? mold.valve_gate_mode
+      : undefined
+
+  return cleanObject({
     mold_no: mold.mold_no,
     product_name: mold.product_name,
+    product_no: mold.product_no,
     product_ave_thickness: overrides.product_ave_thickness ?? mold.product_ave_thickness,
     product_max_thickness: mold.product_max_thickness,
     product_min_thickness: mold.product_min_thickness,
     single_cavity_part_weight_g: mold.single_cavity_part_weight_g,
     cavity_num: mold.cavity_num,
     runner_weight: mold.runner_weight,
-    product_max_length: overrides.product_max_length ?? mold.product_max_length,
+    runner_length: mold.runner_length,
+    product_max_length: effectiveFlow,
+    flow_length: effectiveFlow,
     runner_type: mold.runner_type,
-    gate_thickness: mold.gate_thickness,
-    projected_area_cm2: mold.projected_area_cm2,
     gate_type: mold.gate_type,
+    gate_shape: mold.gate_shape,
     gate_num: mold.gate_num,
+    gate_area: effectiveGateArea,
+    gate_length: mold.gate_shape === 'circle' ? undefined : mold.gate_length,
+    gate_width: mold.gate_shape === 'circle' ? undefined : mold.gate_width,
+    gate_radius: mold.gate_shape === 'rectangle' ? undefined : mold.gate_radius,
+    gate_thickness: mold.gate_thickness,
+    gate_depth: mold.gate_depth ?? mold.gate_thickness,
+    projected_area_cm2: mold.projected_area_cm2,
     hot_runner_num: mold.hot_runner_num,
     hot_runner_zones: mold.hot_runner_zones,
     valve_num: mold.valve_num,
-    valve_gate_mode: mold.valve_gate_mode,
+    valve_gate_mode: effectiveValveMode,
+    valve_gate_fractions:
+      effectiveValveMode === 'cascade' && mold.valve_gate_fractions?.length
+        ? mold.valve_gate_fractions
+        : undefined,
     inject_cycle_require: mold.inject_cycle_require,
     product_length_mm: mold.product_length_mm,
     product_width_mm: mold.product_width_mm,
@@ -156,7 +187,15 @@ export function buildFirstShotPayload(params: {
     has_core_pull: mold.has_core_pull,
     mold_ejector_stroke_mm: mold.mold_ejector_stroke_mm,
   })
+}
 
+function buildMachineContext(
+  machine: MachineAsset,
+  pressureUnit: PressureUnit,
+  overrides: RunOverrides = {},
+): Record<string, unknown> {
+  const holdCap =
+    machine.injector_max_holding_pressure ?? machine.injector_max_set_holding_pressure
   const injectorBody = cleanObject({
     injector_screw_diameter_mm:
       overrides.injector_screw_diameter_mm ?? machine.injector_screw_diameter_mm,
@@ -164,46 +203,123 @@ export function buildFirstShotPayload(params: {
     machine_barrel_temperature_stage: machine.machine_barrel_temperature_stage ?? 5,
     injector_max_shot_volume_cm3: machine.injector_max_shot_volume_cm3,
     injector_max_injection_pressure: machine.injector_max_injection_pressure,
+    injector_max_set_injection_pressure: machine.injector_max_set_injection_pressure,
     injector_max_injection_velocity: machine.injector_max_injection_velocity,
+    injector_max_holding_pressure: holdCap,
+    injector_max_set_holding_pressure: machine.injector_max_set_holding_pressure ?? holdCap,
+    injector_max_holding_velocity: machine.injector_max_holding_velocity,
     injector_max_screw_rotation_speed: machine.injector_max_screw_rotation_speed,
+    injector_max_set_metering_pressure: machine.injector_max_set_metering_pressure,
+    injector_max_decompression_pressure:
+      machine.injector_max_decompression_pressure ??
+      machine.injector_max_set_decompression_pressure,
+    injector_max_set_decompression_pressure: machine.injector_max_set_decompression_pressure,
     machine_max_injection_stage: machine.machine_max_injection_stage,
     machine_max_holding_stage: machine.machine_max_holding_stage,
     machine_max_metering_stage: machine.machine_max_metering_stage,
+    machine_max_opening_and_clamping_stage: machine.machine_max_opening_and_clamping_stage,
+    machine_max_ejector_stage: machine.machine_max_ejector_stage,
+    after_metering_suckback_mm: machine.after_metering_suckback_mm,
+    response_time: machine.response_time,
+    dose_efficiency: overrides.dose_efficiency ?? machine.dose_efficiency,
+    intensification_ratio: machine.intensification_ratio,
+    use_small_size: machine.use_small_size,
+    cylinder_numer: machine.cylinder_numer,
+    cylinder_diameter: machine.cylinder_diameter,
+    piston_rod_diameter: machine.piston_rod_diameter,
   })
 
-  const machineBody = cleanObject({
+  return cleanObject({
     machine_serial_no: machine.machine_serial_no,
     machine_trademark: machine.machine_trademark,
     machine_type: machine.machine_type,
     machine_clamp_force_ton: overrides.machine_clamp_force_ton ?? machine.machine_clamp_force_ton,
     power_method: machine.power_method,
+    machine_max_opening_and_clamping_stage: machine.machine_max_opening_and_clamping_stage,
+    machine_max_ejector_stage: machine.machine_max_ejector_stage,
     max_opening_stroke_mm: machine.max_opening_stroke_mm,
     max_closing_speed_mm_s: machine.max_closing_speed_mm_s,
+    max_closing_pressure_mpa: machine.max_closing_pressure_mpa,
     max_opening_speed_mm_s: machine.max_opening_speed_mm_s,
+    max_opening_pressure_mpa: machine.max_opening_pressure_mpa,
     max_ejection_stroke_mm: machine.max_ejection_stroke_mm,
     max_ejection_speed_mm_s: machine.max_ejection_speed_mm_s,
     max_ejection_force_kn: machine.max_ejection_force_kn,
     max_plasticizing_g_s: machine.max_plasticizing_g_s,
+    after_metering_suckback_mm: machine.after_metering_suckback_mm,
+    response_time: machine.response_time,
+    dose_efficiency: overrides.dose_efficiency ?? machine.dose_efficiency,
     pressure_unit: pressureUnit,
     velocity_unit: 'mm/s',
     position_unit: 'mm',
+    screw_rotation_unit: machine.screw_rotation_unit ?? 'rpm',
     injector: injectorBody,
   })
+}
+
+export function buildFirstShotPayload(params: {
+  jobId: string
+  machine: MachineAsset
+  mold: MoldAsset
+  polymer: PolymerAsset
+  pressureUnit: PressureUnit
+  phase?: TrialPhase
+  optimizationObjective?: OptimizationObjective
+  maxCycleTimeS?: number
+  targetYieldPercent?: number
+  qualityGuardrails?: QualityGuardrail[]
+  overrides?: RunOverrides
+}): Record<string, unknown> {
+  const {
+    jobId,
+    machine,
+    mold,
+    polymer,
+    pressureUnit,
+    phase = 'T1',
+    optimizationObjective,
+    maxCycleTimeS,
+    targetYieldPercent,
+    qualityGuardrails,
+    overrides = {},
+  } = params
+
+  const polymerBody = buildPolymerContext(polymer)
+  const moldBody = buildMoldContext(mold, overrides)
+  const machineBody = buildMachineContext(machine, pressureUnit, overrides)
 
   const effectiveShot =
     overrides.target_shot_weight_g ?? computeEffectiveShotWeight(mold)
 
+  const stageBaseline = cleanObject({
+    injection_stage: overrides.injection_stage,
+    holding_stage: overrides.holding_stage,
+    metering_stage: overrides.metering_stage,
+  })
+
   return cleanObject({
     business_id: jobId.trim() || undefined,
-    phase,
+    phase: overrides.phase ?? phase,
+    init_strategy: overrides.init_strategy,
     trace: true,
     pressure_unit: pressureUnit,
     velocity_unit: 'mm/s',
     position_unit: 'mm',
+    screw_rotation_unit: machine.screw_rotation_unit ?? 'rpm',
     target_shot_weight_g: effectiveShot,
     actual_mould_temp: overrides.actual_mould_temp,
+    dose_efficiency: overrides.dose_efficiency ?? machine.dose_efficiency,
+    optimization_objective:
+      optimizationObjective && optimizationObjective !== 'defect_elimination'
+        ? optimizationObjective
+        : undefined,
     max_cycle_time_s: maxCycleTimeS,
+    target_yield_percent: targetYieldPercent,
     quality_guardrails: qualityGuardrails?.length ? qualityGuardrails : undefined,
+    injection_stage: overrides.injection_stage,
+    holding_stage: overrides.holding_stage,
+    metering_stage: overrides.metering_stage,
+    current_params: Object.keys(stageBaseline).length ? stageBaseline : undefined,
     polymer: polymerBody,
     mold: moldBody,
     machine: machineBody,
@@ -240,7 +356,9 @@ export function buildOptimizePayload(params: {
   useArchiveLink?: boolean
   defects: SelectedDefect[]
   optimizationObjective?: OptimizationObjective
+  optStrategy?: OptStrategy
   maxCycleTimeS?: number
+  targetYieldPercent?: number
   qualityGuardrails?: QualityGuardrail[]
   measurements?: FieldMeasurements
   machine: MachineAsset
@@ -248,6 +366,7 @@ export function buildOptimizePayload(params: {
   polymer: PolymerAsset
   pressureUnit: PressureUnit
   phase?: TrialPhase
+  overrides?: RunOverrides
 }): Record<string, unknown> {
   const {
     jobId,
@@ -256,7 +375,9 @@ export function buildOptimizePayload(params: {
     useArchiveLink,
     defects,
     optimizationObjective = 'defect_elimination',
+    optStrategy,
     maxCycleTimeS,
+    targetYieldPercent,
     qualityGuardrails,
     measurements = {},
     machine,
@@ -264,67 +385,41 @@ export function buildOptimizePayload(params: {
     polymer,
     pressureUnit,
     phase = 'T2',
+    overrides = {},
   } = params
 
   const body: Record<string, unknown> = cleanObject({
-    phase,
+    phase: overrides.phase ?? phase,
+    opt_strategy: optStrategy && optStrategy !== 'fuzzy' ? optStrategy : undefined,
     trace: true,
     pressure_unit: pressureUnit,
     velocity_unit: 'mm/s',
     position_unit: 'mm',
+    screw_rotation_unit: machine.screw_rotation_unit ?? 'rpm',
     optimization_objective: optimizationObjective,
     max_cycle_time_s: maxCycleTimeS,
+    target_yield_percent: targetYieldPercent,
     quality_guardrails: qualityGuardrails?.length ? qualityGuardrails : undefined,
     defect_info: defects.map((d) =>
       cleanObject({
         desc: d.desc,
         level: d.level,
-        position: d.position,
+        position: d.position && d.position !== 'unspecified' ? d.position : undefined,
         feedback: d.feedback,
       }),
     ),
-    actual_mould_temp: measurements.actual_mould_temp,
+    actual_mould_temp: measurements.actual_mould_temp ?? overrides.actual_mould_temp,
     actual_injection_peak_pressure: measurements.actual_injection_peak_pressure,
     actual_fast_injection_speed: measurements.actual_fast_injection_speed,
     min_buffer_position: measurements.min_buffer_position,
     actual_vp_position: measurements.actual_vp_position,
     actual_product_weight: measurements.actual_product_weight,
-    target_shot_weight_g: computeEffectiveShotWeight(mold),
-    polymer: cleanObject({
-      polymer_abbreviation: polymer.polymer_abbreviation,
-      polymer_trademark: polymer.polymer_trademark,
-      melt_density: polymer.melt_density,
-      recommend_mold_temperature: polymer.recommend_mold_temperature,
-      shrinkage_percent: polymer.shrinkage_percent,
-      flame_retardant_ul94: polymer.flame_retardant_ul94,
-      regrind_percent: polymer.regrind_percent,
-      masterbatch_percent: polymer.masterbatch_percent,
-    }),
-    mold: cleanObject({
-      mold_no: mold.mold_no,
-      product_ave_thickness: mold.product_ave_thickness,
-      product_max_length: mold.product_max_length,
-      cavity_num: mold.cavity_num,
-      gate_thickness: mold.gate_thickness,
-      runner_type: mold.runner_type,
-      hot_runner_num: mold.hot_runner_num,
-      hot_runner_zones: mold.hot_runner_zones,
-      valve_num: mold.valve_num,
-      valve_gate_mode: mold.valve_gate_mode,
-      appearance_grade: mold.appearance_grade,
-      part_features: mold.part_features?.length ? mold.part_features : undefined,
-      mold_flow_balance: mold.mold_flow_balance,
-      venting_condition: mold.venting_condition,
-    }),
-    machine: cleanObject({
-      machine_clamp_force_ton: machine.machine_clamp_force_ton,
-      pressure_unit: pressureUnit,
-      injector: cleanObject({
-        injector_screw_diameter_mm: machine.injector_screw_diameter_mm,
-        injector_max_injection_pressure: machine.injector_max_injection_pressure,
-        injector_max_injection_velocity: machine.injector_max_injection_velocity,
-      }),
-    }),
+    dose_efficiency: overrides.dose_efficiency ?? machine.dose_efficiency,
+    target_shot_weight_g:
+      overrides.target_shot_weight_g ?? computeEffectiveShotWeight(mold),
+    polymer: buildPolymerContext(polymer),
+    mold: buildMoldContext(mold, overrides),
+    machine: buildMachineContext(machine, pressureUnit, overrides),
   })
 
   if (useArchiveLink && processNo) {
