@@ -28,9 +28,9 @@
 
 ## Warum AICraft Studio?
 
-- **Zero-Backend & 100 % lokaler Datenschutz**: Maschinen, Werkzeuge, Kunststoffe und die gesamte `T1 → T2 → T3`-Versuchshistorie bleiben lokal in der **IndexedDB** Ihres Browsers (inkl. JSON-Export/-Import). Ihr API-Key verbleibt im `localStorage` und kommuniziert direkt mit AICraft über HTTPS.
+- **Zero-Backend & 100 % lokaler Datenschutz**: Maschinen, Werkzeuge, Kunststoffe und die gesamte `T1 → T2 → T3`-Versuchshistorie bleiben lokal in der **IndexedDB** Ihres Browsers (kompakt gruppiert und standardmäßig eingeklappt nach Auftrags-ID, inkl. JSON-Export/-Import). Ihr API-Key verbleibt im `localStorage` und kommuniziert direkt mit AICraft über HTTPS.
 - **Sofortige Demo-Fälle ohne API-Key**: 3 reale Industriewerkzeuge (*Auto-Konsole ABS 2,2 mm*, *Optische Linse PC 1,8 mm*, *Dünnwand-Deckel PP 1,0 mm*) mit vorberechneten `T1`-Erstschuss- und `T2`-Fehlerkorrektur-Diffs.
-- **Nur ~15 physikrelevante Kernfelder**: Voreingestellt mit **10 gängigen Kunststoffen** und **5 typischen Spritzgießmaschinen** (80 t–450 t, hydraulisch & vollelektrisch).
+- **Integrierter Handelskatalog (168 Kunststoffe & 66 Maschinen)**: Neben Schnellvorlagen stehen 168 handelsübliche Polymer-Typen und 66 Spritzgießmaschinen (50 t–3300 t) bereit — von ~15 Kernfeldern bis zu vollständigen Physik-Overrides.
 
 ---
 
@@ -41,9 +41,9 @@
 | **Schneckenweg- & Polster-Schema (SVG)** | Zeigt Dosierende `MEL`, Stufenumschaltpunkte `IL0..ILn`, V/P-Umschaltpunkt `VPTL`, Massepolster, Dekompression `DDAM` und Hubvolumen `cm³`. |
 | **Zylinder- & Werkzeug-Temperaturprofil** | Zonen-Heizbanddarstellung (`BT4 → BT1 → NT` + Werkzeug / Heißkanal) mit `Δ °C`-Änderungsmarkierungen. |
 | **Einspritz- & Nachdruck-Stufenkurve** | Wegabhängige Einspritzgeschwindigkeit `IV` & Druckbegrenzung `IP`, V/P-Linie, zeitabhängiger Nachdruck `PP × PT`, Kühlzeit `CT` und Vorrunden-Vergleich. |
-| **25-Fehler-Optimierung (Closed-Loop)** | Fehler-Chips in 4 Gruppen, 4 Schweregrade sowie 6 optionale Ist-Messwerte der Maschine mit direktem Vorher→Nachher-Diff. |
-| **Physik- & Regel-Whitebox** | Nachvollziehbare `recommend_thinking`-Schritte, Prozessfenster-Reserven und Begründung je Parameter. |
-| **Praxis- & Entwickler-Tools** | **A4-Einrichtedatenblatt-Druck**, Dark-HMI / Blueprint-Light-Theme, **6 Sprachen**, `MPa / bar`-Umschaltung und **cURL / Python / JSON / MCP**-Export. |
+| **25-Fehler- & 4-Ziel-Optimierung** | Fehler-Chips mit Schweregrad & Fehlerposition (angussnah/Mitte/angussfern), 4 Optimierungsziele, Qualitäts-Leitplanken und 6 optionale Ist-Messwerte. |
+| **Physik-Whitebox & Musterungsvertrag** | Nachvollziehbare `recommend_thinking`-Schritte, Prozessfenster-Reserven sowie Prüf-, Stopp- und Rollback-Vorgaben. |
+| **Praxis-Verlauf, A4-Blatt & Dev-Tools** | Einklappbarer **Versuchsverlauf nach Auftrags-ID** (Kurzübersicht standardmäßig, Details auf Klick), **A4-Einrichtedatenblatt inkl. QA-Toleranzen**, Dark/Light-Theme, **6 Sprachen**, `MPa / bar` und **cURL / Python / JSON / MCP**-Export. |
 
 ---
 

@@ -33,9 +33,9 @@ Most injection molding engineers work at the press controller — not in `curl`,
 
 **AICraft Studio** replaces bloated legacy molding systems with a **pure static, Local-First Industrial HMI** that any process engineer can open in seconds:
 
-- **Zero Backend, 100% Local Privacy**: Your machines, molds, polymers, and `T1 → T2 → T3` trial history stay strictly inside your browser's **IndexedDB** (with 1-click JSON export/import). Your API key stays in `localStorage` and calls the AICraft calculation engine directly over HTTPS.
+- **Zero Backend, 100% Local Privacy**: Your machines, molds, polymers, and `T1 → T2 → T3` trial history stay strictly inside your browser's **IndexedDB** (grouped by Job ID with collapsible summary cards and 1-click JSON export/import). Your API key stays in `localStorage` and calls the AICraft calculation engine directly over HTTPS.
 - **Interactive Showcase Out of the Box**: Inspect **3 real industrial molds** (*Automotive ABS 2.2 mm*, *Optical PC 1.8 mm*, *Thin-Wall PP 1.0 mm*) with pre-computed `T1 First-Shot` and `T2 Defect Diff` results before configuring an API key.
-- **Only ~15 Algorithm-Critical Fields**: Pre-seeded with **10 common engineering resins** (`PP`, `ABS`, `PC`, `PC+ABS`, `PA6`, `PA66`, `POM`, `PMMA`, `PBT`, `PE-HD`) and **5 press tonnages** (`80T–450T`, hydraulic & all-electric).
+- **Built-In Commercial Grade & Press Library**: Pre-seeded with **10 quick presets + 168 commercial polymer grades** (SABIC, Covestro, BASF, DuPont, Toray, Chi Mei, Kingfa, etc.) and **5 tonnage presets + 66 commercial injection presses** (`50T–3300T`, Haitian, Engel, Arburg, KraussMaffei, Sumitomo, Fanuc, Nissei) — start from ~15 core fields or expand full 100% engine physics overrides.
 
 ---
 
@@ -44,11 +44,11 @@ Most injection molding engineers work at the press controller — not in `curl`,
 | Module | What You Get |
 | :--- | :--- |
 | **Screw Stroke & Cushion Map (SVG)** | Real-time technical cross-section showing `MEL` (shot end), multi-stage switch points (`IL0..ILn`), `VPTL` (V/P switch), cushion, suck-back (`DDAM`), swept volume (`cm³`), and physical vs. midpoint status badge. |
-| **Barrel & Mold Thermal Profile** | Horizontal thermal cartridge strip (`BT4 → BT3 → BT2 → BT1 → NT` + Mold Temp & Hot Runner) with color-coded heat bars and `Δ °C` tuning badges. |
+| **Barrel, Mold & Hot Runner Thermal** | Horizontal thermal cartridge strip (`BT4 → BT3 → BT2 → BT1 → NT` + Mold Temp), multi-zone Hot Runner manifold/drop schedule (1–16 zones), sequential valve gate timing (`sync / cascade`), and `Δ °C` tuning badges. |
 | **Dual-Domain Step Profile Chart** | Stroke-domain filling velocity (`IV`) & pressure ceiling (`IP`), glowing V/P divider, time-domain packing stages (`PP × PT`), cooling block (`CT`), and dashed previous-round overlay. |
-| **25-Defect Closed-Loop Tuning** | Visual chip selector across 4 engineering groups (*Filling, Surface, Dimension/Weight, Demolding*), 4 severity levels (`mild / moderate / severe / critical`), and 6 optional machine readings (mold temp, peak pressure, speed, cushion, V/P pos, part weight). |
-| **Explainable Physics Whitebox** | Renders `recommend_thinking` calculation traces, process-window headroom gauges, and per-parameter engineering rationale. |
-| **Shop-Floor & Developer Tools** | A4 **Print Injection Molding Setup Sheet**, **Dark HMI / Blueprint Light** dual theme, **6 Languages (`English / Chinese / Japanese / German / Spanish / Vietnamese`)**, **MPa / bar** unit switch, and live **cURL / Python / JSON / MCP** code export. |
+| **25-Defect & 4-Objective Closed-Loop Tuning** | Visual chip selector across 4 defect groups, 4 severity levels, defect location (`near_gate / part_body / far_gate`), last-step feedback, 4 optimization objectives (*Defect Elimination, Cycle Reduction, Optical Low-Stress, Material Saving*), quality guardrails, and 6 optional machine readings. |
+| **Explainable Physics Whitebox & Trial Contract** | Renders `recommend_thinking` calculation traces, process-window headroom gauges, per-parameter rationale, and controlled-trial verification / immediate-stop / reverse-order rollback SOPs. |
+| **Shop-Floor History, A4 Sheet & Dev Tools** | Collapsible **Job ID Trial History** (compact latest-round summary with on-demand round details), A4 **Print Setup Sheet with QA Tolerance Bands**, **Dark HMI / Blueprint Light** dual theme, **6 Languages (`EN / ZH / JA / DE / ES / VI`)**, **MPa / bar** unit switch, and live **cURL / Python / JSON / MCP** export. |
 
 ---
 

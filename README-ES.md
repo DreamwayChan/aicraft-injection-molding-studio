@@ -28,9 +28,9 @@
 
 ## ¿Por qué AICraft Studio?
 
-- **Cero Backend y Privacidad 100 % Local**: Sus máquinas, moldes, polímeros e historial `T1 → T2 → T3` se guardan exclusivamente en el **IndexedDB** de su navegador (con copia de seguridad JSON). Su clave API permanece en `localStorage` y se conecta directo por HTTPS.
+- **Cero Backend y Privacidad 100 % Local**: Sus máquinas, moldes, polímeros e historial `T1 → T2 → T3` se guardan exclusivamente en el **IndexedDB** de su navegador (agrupados por ID de trabajo con resumen plegado por defecto y copia JSON). Su clave API permanece en `localStorage` y se conecta directo por HTTPS.
 - **Demostración Interactiva Inmediata**: Incluye 3 moldes industriales reales (*Consola ABS 2.2 mm*, *Lente Óptica PC 1.8 mm*, *Tapa Pared Fina PP 1.0 mm*) con resultados precalculados de `T1` y ajustes `T2`.
-- **Solo ~15 Campos Físicos Esenciales**: Preconfigurado con **10 resinas de ingeniería** y **5 tonelajes típicos** (80T–450T, hidráulicas y eléctricas).
+- **Catálogo Comercial Integrado (168 Polímeros y 66 Inyectoras)**: Además de preajustes rápidos (~15 campos esenciales), incluye 168 grados comerciales de resina y 66 máquinas de inyección (50T–3300T) con cobertura completa de parámetros físicos.
 
 ---
 
@@ -41,9 +41,9 @@
 | **Esquema de Carrera de Husillo (SVG)** | Muestra `MEL`, etapas `IL0..ILn`, cambio `VPTL`, cojín, descompresión `DDAM` y volumen barrido `cm³`. |
 | **Perfil Térmico de Cilindro y Molde** | Zonas `BT4 → BT1 → NT`, temperatura de molde y colada caliente con deltas `Δ °C`. |
 | **Curva Escalonada Inyección / Compactación** | Velocidad `IV` y presión `IP` por carrera, línea `V/P`, mantenimiento `PP × PT`, enfriamiento `CT` y comparación con la ronda anterior. |
-| **Optimización de 25 Defectos** | Selector visual en 4 categorías, 4 niveles de severidad, 6 lecturas reales de máquina y comparativa Antes → Después. |
-| **Caja Blanca de Física (`recommend_thinking`)** | Traza explicable de cálculo, márgenes de proceso y justificación técnica por parámetro. |
-| **Herramientas de Planta y Dev** | **Hoja de Ajuste A4 imprimible**, tema oscuro/claro, **6 idiomas**, cambio `MPa / bar` y exportación **cURL / Python / JSON / MCP**. |
+| **Optimización de 25 Defectos y 4 Objetivos** | Selector visual con severidad, posición del defecto, 4 objetivos (*Defectos, Ciclo, Óptico, Ahorro*), barreras de calidad y 6 lecturas reales de máquina. |
+| **Caja Blanca de Física y Contrato de Prueba** | Traza explicable `recommend_thinking`, márgenes de proceso y protocolo de verificación, parada y reversión segura. |
+| **Historial Plegable, Hoja A4 y Dev** | **Historial por ID de trabajo plegado por defecto** (muestra resumen y despliega rondas al hacer clic), **Hoja A4 con tolerancias QA**, tema oscuro/claro, **6 idiomas**, `MPa / bar` y exportación **cURL / Python / JSON / MCP**. |
 
 ---
 

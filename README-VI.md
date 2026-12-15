@@ -28,9 +28,9 @@
 
 ## Vì Sao Nên Dùng AICraft Studio?
 
-- **Không Backend — Bảo Mật Cục Bộ 100%**: Toàn bộ dữ liệu máy ép, khuôn, nhựa và lịch sử thử khuôn `T1 → T2 → T3` được lưu ngay trong **IndexedDB** trình duyệt của bạn (hỗ trợ xuất/nhập file sao lưu JSON). API Key chỉ lưu ở `localStorage` và gọi thẳng tới động cơ AICraft qua HTTPS.
+- **Không Backend — Bảo Mật Cục Bộ 100%**: Toàn bộ dữ liệu máy ép, khuôn, nhựa và lịch sử thử khuôn `T1 → T2 → T3` được lưu ngay trong **IndexedDB** trình duyệt của bạn (gom nhóm theo Job ID, mặc định thu gọn hiển thị tóm tắt và hỗ trợ xuất/nhập JSON). API Key chỉ lưu ở `localStorage` và gọi thẳng tới động cơ AICraft qua HTTPS.
 - **Trải Nghiệm Ngay Không Cần Key**: Tích hợp sẵn **3 mẫu khuôn công nghiệp thực tế** (*Viền Taplo ABS 2.2 mm*, *Thấu kính PC 1.8 mm*, *Nắp mỏng PP 1.0 mm*) kèm kết quả `T1 Phát bắn đầu` và `T2 So sánh sửa lỗi`.
-- **Tinh Gọn Chỉ ~15 Trường Vật Lý Cốt Lõi**: Cài sẵn **10 loại nhựa kỹ thuật phổ biến** (`PP`, `ABS`, `PC`, `PC+ABS`, `PA6`, `PA66`, `POM`, `PMMA`, `PBT`, `PE-HD`) và **5 dải lực kẹp máy** (`80T–450T`, thủy lực & điện).
+- **Thư Viện Thương Mại Tích Hợp (168 Mã Nhựa & 66 Máy Ép)**: Ngoài bộ mẫu nhanh (~15 trường cốt lõi), tích hợp sẵn 168 mã nhựa thương mại và 66 dòng máy ép nhựa (50T–3300T) cùng đầy đủ thông số vật lý chuyên sâu.
 
 ---
 
@@ -41,9 +41,9 @@
 | **Sơ Đồ Hành Trình Trục Vít (SVG)** | Hiển thị điểm cuối lấy keo `MEL`, các đoạn chuyển phun `IL0..ILn`, điểm chuyển áp `VPTL`, đệm nhựa, hút ngược `DDAM` và thể tích quét `cm³`. |
 | **Biểu Đồ Nhiệt Xi-lanh & Khuôn** | Dải vùng nhiệt `BT4 → BT1 → NT` đầu phun, nhiệt độ khuôn và kênh nóng kèm mức tăng/giảm `Δ °C`. |
 | **Đường Cong Phun & Giữ Áp Đa Đoạn** | Biểu diễn tốc độ `IV` & áp suất `IP` theo hành trình, vạch chuyển áp `V/P`, giữ áp `PP × PT`, làm nguội `CT` và đường tham chiếu vòng trước. |
-| **Tối Ưu 25 Mã Lỗi Ép Nhựa Vòng Kín** | Chọn lỗi trực quan theo 4 nhóm (*Thiếu keo, Ba via, Rút lõm, Đường hàn, Cháy khí, Cong vênh...*), 4 mức độ nặng nhẹ và 6 chỉ số đo thực tế tại máy. |
-| **Hộp Trắng Vật Lý (`recommend_thinking`)** | Hiển thị chuỗi tính toán, dư địa cửa sổ công nghệ và lý giải kỹ thuật cho từng thông số. |
-| **Tiện Ích Xưởng & Lập Trình** | **In Phiếu Thông Số Cài Đặt A4**, giao diện tối/sáng, **6 ngôn ngữ**, chuyển đổi `MPa / bar` và xuất mã **cURL / Python / JSON / MCP**. |
+| **Tối Ưu 25 Mã Lỗi & 4 Mục Tiêu** | Chọn lỗi trực quan kèm mức độ, vị trí lỗi (gần/giữa/xa cổng keo), 4 mục tiêu tối ưu, rào chắn chất lượng và 6 chỉ số đo thực tế tại máy. |
+| **Hộp Trắng Vật Lý & Hợp Đồng Thử Khuôn** | Hiển thị chuỗi tính toán `recommend_thinking`, dư địa cửa sổ công nghệ và quy trình kiểm chứng, dừng khẩn cấp, hoàn tác an toàn. |
+| **Lịch Sử Thu Gọn, Phiếu A4 & Tiện Ích Dev** | **Lịch sử thử khuôn theo Job ID mặc định thu gọn** (hiển thị tóm tắt, bấm để mở chi tiết từng vòng), **In Phiếu A4 kèm dung sai QA**, giao diện tối/sáng, **6 ngôn ngữ**, `MPa / bar` và xuất mã **cURL / Python / JSON / MCP**. |
 
 ---
 
