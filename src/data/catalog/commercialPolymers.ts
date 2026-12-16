@@ -235,6 +235,12 @@ const RAW_POLYMERS: PolymerTuple[] = [
   ['PEEK', 'High-Temp', 'Victrex', 'PEEK 450G', 1.18, 375, 360, 395, 180, 240, 0.112, 1.20, 8, 150, 4, '', 0, 'Unfilled aerospace & semiconductor'],
   ['PEEK', 'High-Temp', 'Victrex', 'PEEK 450CA30', 1.28, 385, 370, 405, 190, 255, 0.158, 0.20, 10, 150, 4, 'cf_short', 30, '30% CF ultra-stiff pump & wafer carrier'],
   ['PSU', 'High-Temp', 'Syensqo (Solvay)', 'Udel P-1700', 1.12, 350, 335, 375, 140, 170, 0.080, 0.70, 8, 150, 4, '', 0, 'Hot-water manifold & membrane housing'],
+
+  // 13. Rigid PVC-U (4 grades)
+  ['PVC-U', 'PVC-U', 'Avient (Geon)', 'Geon M3800', 1.26, 190, 175, 205, 40, 65, 0.070, 0.40, 4, 70, 1.5, '', 0, 'High-flow rigid PVC-U electrical junction box'],
+  ['PVC-U', 'PVC-U', 'Shin-Etsu', 'Ryuron IR-400', 1.27, 188, 175, 205, 40, 65, 0.070, 0.40, 4, 70, 1.5, '', 0, 'Injection-grade rigid PVC-U pipe & valve fitting'],
+  ['PVC-U', 'PVC-U', 'Formosa', 'Formolon C-15', 1.26, 190, 175, 205, 38, 64, 0.070, 0.42, 4, 70, 1.5, '', 0, 'UL94 V-0 rigid conduit & industrial fitting'],
+  ['PVC-U', 'PVC-U', 'Westlake', 'PVC 7054', 1.27, 186, 175, 202, 38, 64, 0.070, 0.40, 3.5, 70, 1.5, '', 0, 'Potable-water rigid PVC-U pressure elbow'],
 ]
 
 export const COMMERCIAL_POLYMERS: CommercialPolymerSpec[] = RAW_POLYMERS.map((row, idx) => ({
@@ -263,53 +269,102 @@ export const COMMERCIAL_POLYMER_FAMILIES: string[] = Array.from(
   new Set(COMMERCIAL_POLYMERS.map((p) => p.family)),
 )
 
-function inferPolymerPhysics(abbrRaw: string): {
+function inferPolymerPhysics(
+  abbrRaw: string,
+  fillerCode?: string,
+): {
+  normalizedAbbr: string
   crystallinity: NonNullable<PolymerAsset['crystallinity']>
   shearSpeedMmS: number
   maxShearRate: number
   thermalSensitivity: NonNullable<PolymerAsset['thermal_sensitivity']>
 } {
-  const ab = abbrRaw.toUpperCase()
-  if (ab.includes('LCP')) {
-    return { crystallinity: 'liquid_crystal', shearSpeedMmS: 300, maxShearRate: 50000, thermalSensitivity: 'low' }
-  }
-  if (ab.includes('TPU') || ab.includes('TPE') || ab.includes('TPV')) {
-    return { crystallinity: 'elastomer', shearSpeedMmS: 250, maxShearRate: 30000, thermalSensitivity: 'medium' }
-  }
-  if (ab.includes('POM') || ab.includes('PVC')) {
+  const ab = abbrRaw.trim().toUpperCase()
+  const hasGf = Boolean(fillerCode && fillerCode.toLowerCase().startsWith('gf')) || ab.includes('GF')
+  const gfEligible = ab === 'PA6' || ab === 'PA66' || ab === 'PBT' || ab === 'PET'
+  const normalizedAbbr = hasGf && gfEligible && !ab.includes('GF') ? `${ab}+GF` : abbrRaw
+
+  if (ab.includes('PVC')) {
     return {
-      crystallinity: ab.includes('POM') ? 'crystalline' : 'amorphous',
-      shearSpeedMmS: 220,
+      normalizedAbbr,
+      crystallinity: 'amorphous',
+      shearSpeedMmS: 180,
+      maxShearRate: 20000,
+      thermalSensitivity: 'high',
+    }
+  }
+  if (ab.includes('POM')) {
+    return {
+      normalizedAbbr,
+      crystallinity: 'crystalline',
+      shearSpeedMmS: 200,
       maxShearRate: 30000,
       thermalSensitivity: 'high',
     }
   }
-  if (
-    ab.startsWith('PP') ||
-    ab.startsWith('PE') ||
-    ab.includes('HDPE') ||
-    ab.includes('LDPE')
-  ) {
-    return { crystallinity: 'semi_crystalline', shearSpeedMmS: 650, maxShearRate: 100000, thermalSensitivity: 'low' }
+  if (ab.includes('LCP')) {
+    return { normalizedAbbr, crystallinity: 'liquid_crystal', shearSpeedMmS: 300, maxShearRate: 50000, thermalSensitivity: 'low' }
   }
-  if (
-    ab.startsWith('PA') ||
-    ab.includes('PBT') ||
-    ab.includes('PET') ||
-    ab.includes('PPS') ||
-    ab.includes('PEEK')
-  ) {
-    return { crystallinity: 'semi_crystalline', shearSpeedMmS: 420, maxShearRate: 60000, thermalSensitivity: 'medium' }
+  if (ab.includes('TPU') || ab.includes('TPE') || ab.includes('TPV') || ab.includes('TPC')) {
+    return { normalizedAbbr, crystallinity: 'elastomer', shearSpeedMmS: 250, maxShearRate: 30000, thermalSensitivity: 'medium' }
   }
-  return { crystallinity: 'amorphous', shearSpeedMmS: 300, maxShearRate: 40000, thermalSensitivity: 'medium' }
+  if (ab.includes('PEEK') || ab.includes('PEI') || ab.includes('PSU')) {
+    return {
+      normalizedAbbr,
+      crystallinity: ab.includes('PEEK') ? 'semi_crystalline' : 'amorphous',
+      shearSpeedMmS: 250,
+      maxShearRate: 35000,
+      thermalSensitivity: 'medium',
+    }
+  }
+  if (ab.includes('PMMA') || (ab.includes('PC') && !ab.includes('ABS') && !ab.includes('PBT') && !ab.includes('ASA'))) {
+    return { normalizedAbbr, crystallinity: 'amorphous', shearSpeedMmS: 250, maxShearRate: 35000, thermalSensitivity: 'medium' }
+  }
+  if (ab.includes('PC+ABS') || ab.includes('PC+PBT') || ab.includes('PC+ASA') || ab.includes('PPS')) {
+    return {
+      normalizedAbbr,
+      crystallinity: ab.includes('PPS') ? 'semi_crystalline' : 'amorphous',
+      shearSpeedMmS: 300,
+      maxShearRate: 40000,
+      thermalSensitivity: 'medium',
+    }
+  }
+  if (ab.startsWith('PA66') || ab.startsWith('PPA') || ab.startsWith('PET')) {
+    return {
+      normalizedAbbr,
+      crystallinity: 'semi_crystalline',
+      shearSpeedMmS: hasGf ? 300 : 350,
+      maxShearRate: 55000,
+      thermalSensitivity: 'medium',
+    }
+  }
+  if (ab.startsWith('PA') || ab.includes('PBT')) {
+    return {
+      normalizedAbbr,
+      crystallinity: 'semi_crystalline',
+      shearSpeedMmS: hasGf ? (ab.includes('PBT') ? 300 : 350) : 400,
+      maxShearRate: 60000,
+      thermalSensitivity: 'medium',
+    }
+  }
+  if (ab.startsWith('PE') || ab.includes('HDPE') || ab.includes('LDPE')) {
+    return { normalizedAbbr, crystallinity: 'semi_crystalline', shearSpeedMmS: 550, maxShearRate: 100000, thermalSensitivity: 'low' }
+  }
+  if (ab.startsWith('PP')) {
+    return { normalizedAbbr, crystallinity: 'semi_crystalline', shearSpeedMmS: 500, maxShearRate: 100000, thermalSensitivity: 'low' }
+  }
+  if (ab.includes('PS')) {
+    return { normalizedAbbr, crystallinity: 'amorphous', shearSpeedMmS: 400, maxShearRate: 50000, thermalSensitivity: 'low' }
+  }
+  return { normalizedAbbr, crystallinity: 'amorphous', shearSpeedMmS: 350, maxShearRate: 40000, thermalSensitivity: 'medium' }
 }
 
 export function toPolymerAsset(spec: CommercialPolymerSpec): PolymerAsset {
-  const inferred = inferPolymerPhysics(spec.abbreviation)
+  const inferred = inferPolymerPhysics(spec.abbreviation, spec.filler)
   return {
     id: `poly-${spec.abbreviation.toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now()}`,
     isPreset: false,
-    polymer_abbreviation: spec.abbreviation,
+    polymer_abbreviation: inferred.normalizedAbbr,
     polymer_trademark: `${spec.supplier} ${spec.grade}`,
     crystallinity: inferred.crystallinity,
     thermal_sensitivity: inferred.thermalSensitivity,

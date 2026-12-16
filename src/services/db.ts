@@ -84,6 +84,13 @@ export async function ensureSeeded(): Promise<void> {
   }
   if (pCount === 0) {
     await db.polymers.bulkPut(PRESET_POLYMERS.map((x) => toStorable(x)))
+  } else {
+    for (const preset of PRESET_POLYMERS) {
+      const existing = await db.polymers.get(preset.id)
+      if (!existing) {
+        await db.polymers.put(toStorable(preset))
+      }
+    }
   }
 }
 

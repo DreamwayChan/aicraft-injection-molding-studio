@@ -263,10 +263,29 @@ export interface TrialContract {
 export interface ThinkingStabilityMargin {
   key?: string
   label?: string
+  headroom?: number
   ratio?: number
   margin?: number
   status?: string
   detail?: string
+}
+
+export interface MachineMoldSanityCheck {
+  key: string
+  label: string
+  value: string
+  limit: string
+  status: 'ok' | 'warn' | 'risk' | string
+}
+
+export interface MachineMoldSanity {
+  verdict?: 'ok' | 'marginal' | 'infeasible' | string
+  checks?: MachineMoldSanityCheck[]
+  axis_keys?: string[]
+  axis_labels?: string[]
+  axis_values?: string[]
+  axis_limits?: string[]
+  axis_statuses?: string[]
 }
 
 export interface RecommendThinking {
@@ -278,10 +297,16 @@ export interface RecommendThinking {
   fill_window?: Record<string, unknown>
   stability?: {
     level?: string
+    level_label?: string
+    min_margin?: number
     score?: number
     margins?: ThinkingStabilityMargin[]
+    margin_keys?: string[]
+    margin_headrooms?: number[]
+    components?: string[]
     [key: string]: unknown
   }
+  machine_mold_sanity?: MachineMoldSanity | null
   candidate_rules?: Array<Record<string, unknown>>
   trial_contract?: TrialContract
 }

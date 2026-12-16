@@ -91,8 +91,17 @@ export function computeDerivedGateAreaCm2(mold: Partial<MoldAsset>): number | un
 }
 
 function buildPolymerContext(polymer: PolymerAsset): Record<string, unknown> {
+  const rawAbbr = (polymer.polymer_abbreviation || '').trim()
+  const upAbbr = rawAbbr.toUpperCase()
+  const fillerTag = (polymer.filler || polymer.filler_type || '').toLowerCase()
+  const isGf = fillerTag.startsWith('gf') || fillerTag.includes('glass')
+  const normalizedAbbr =
+    isGf && (upAbbr === 'PA6' || upAbbr === 'PA66' || upAbbr === 'PBT' || upAbbr === 'PET')
+      ? `${upAbbr}+GF`
+      : rawAbbr
+
   return cleanObject({
-    polymer_abbreviation: polymer.polymer_abbreviation,
+    polymer_abbreviation: normalizedAbbr,
     polymer_trademark: polymer.polymer_trademark,
     crystallinity: polymer.crystallinity,
     polymer_type: polymer.polymer_type ?? polymer.crystallinity,
@@ -390,7 +399,7 @@ export function buildOptimizePayload(params: {
 
   const body: Record<string, unknown> = cleanObject({
     phase: overrides.phase ?? phase,
-    opt_strategy: optStrategy && optStrategy !== 'fuzzy' ? optStrategy : undefined,
+    opt_strategy: optStrategy || 'auto',
     trace: true,
     pressure_unit: pressureUnit,
     velocity_unit: 'mm/s',

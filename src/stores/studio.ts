@@ -140,7 +140,7 @@ export const studioState = reactive({
   // Defect & Multi-objective tuning state
   selectedDefects: [] as SelectedDefect[],
   optimizationObjective: 'defect_elimination' as OptimizationObjective,
-  optStrategy: 'fuzzy' as OptStrategy,
+  optStrategy: 'auto' as OptStrategy,
   maxCycleTimeS: undefined as number | undefined,
   targetYieldPercent: undefined as number | undefined,
   qualityGuardrails: [] as QualityGuardrail[],

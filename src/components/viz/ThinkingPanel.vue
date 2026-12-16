@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { AlertTriangle, ChevronDown, ChevronRight, ClipboardCheck, Cpu, OctagonAlert, RotateCcw, ShieldCheck } from 'lucide-vue-next'
-import type { EngineResponse, ThinkingParamChange } from '../../types/aicraft'
+import { Activity, AlertTriangle, ChevronDown, ChevronRight, ClipboardCheck, Cpu, OctagonAlert, RotateCcw, ShieldCheck } from 'lucide-vue-next'
+import type { EngineResponse, MachineMoldSanityCheck, ThinkingParamChange } from '../../types/aicraft'
 import { useI18n } from '../../i18n'
 import { getParamLabel } from '../../data/paramCatalog'
 
@@ -12,20 +12,90 @@ const props = defineProps<{
 const { t, locale } = useI18n()
 const showRationale = ref(true)
 
+const MARGIN_KEY_LABELS: Record<string, string> = {
+  iv: 'Injection velocity headroom',
+  velocity: 'Injection velocity headroom',
+  ip: 'Injection pressure headroom',
+  pressure: 'Injection pressure headroom',
+  clamp: 'Clamp force headroom',
+  shear: 'Gate shear headroom',
+  fill: 'Fill/freeze window headroom',
+  pack: 'Packing/gate-freeze headroom',
+  cool: 'Cooling time headroom',
+  cooling: 'Cooling time headroom',
+  melt: 'Melt thermal headroom',
+  cushion: 'Screw cushion headroom',
+}
+
 const thinking = computed(() => props.response.thinking || null)
 const margins = computed(() => {
-  const raw = thinking.value?.stability?.margins
-  if (!Array.isArray(raw)) return []
-  return raw.map((m, idx) => {
-    const val = typeof m.ratio === 'number' ? m.ratio : typeof m.margin === 'number' ? m.margin : 0.75
-    const pct = Math.round(Math.max(0, Math.min(1, val)) * 100)
-    return {
-      key: m.key || `m-${idx}`,
-      label: m.label || m.key || 'Headroom',
-      pct,
-      status: m.status || (pct >= 65 ? 'ok' : pct >= 40 ? 'warn' : 'tight'),
-    }
-  })
+  const stab = thinking.value?.stability
+  if (!stab) return []
+  if (Array.isArray(stab.margins) && stab.margins.length > 0) {
+    return stab.margins.map((m, idx) => {
+      const rawVal =
+        typeof m.headroom === 'number'
+          ? m.headroom
+          : typeof m.ratio === 'number'
+            ? m.ratio
+            : typeof m.margin === 'number'
+              ? m.margin
+              : 0.5
+      const signedPct = Math.round(rawVal * 100)
+      const barPct = Math.round(Math.max(4, Math.min(100, rawVal * 100)))
+      const k = m.key || `m-${idx}`
+      return {
+        key: k,
+        label: m.label || MARGIN_KEY_LABELS[k] || k,
+        signedPct,
+        barPct,
+        status: m.status || (rawVal >= 0.30 ? 'ok' : rawVal >= 0.05 ? 'warn' : 'tight'),
+      }
+    })
+  }
+  const mKeys = stab.margin_keys
+  const mVals = stab.margin_headrooms
+  if (Array.isArray(mKeys) && Array.isArray(mVals) && mKeys.length > 0) {
+    return mKeys.map((k, idx) => {
+      const rawVal = typeof mVals[idx] === 'number' ? mVals[idx] : 0.5
+      const signedPct = Math.round(rawVal * 100)
+      const barPct = Math.round(Math.max(4, Math.min(100, rawVal * 100)))
+      return {
+        key: k || `m-${idx}`,
+        label: MARGIN_KEY_LABELS[k] || `${k} headroom`,
+        signedPct,
+        barPct,
+        status: rawVal >= 0.30 ? 'ok' : rawVal >= 0.05 ? 'warn' : 'tight',
+      }
+    })
+  }
+  return []
+})
+
+const sanityCard = computed(() => {
+  const raw = thinking.value?.machine_mold_sanity
+  if (!raw) return null
+  let checks: MachineMoldSanityCheck[] = []
+  if (Array.isArray(raw.checks) && raw.checks.length > 0) {
+    checks = raw.checks
+  } else if (
+    Array.isArray(raw.axis_keys) &&
+    Array.isArray(raw.axis_labels) &&
+    Array.isArray(raw.axis_values) &&
+    Array.isArray(raw.axis_limits) &&
+    Array.isArray(raw.axis_statuses)
+  ) {
+    checks = raw.axis_keys.map((k, idx) => ({
+      key: k,
+      label: raw.axis_labels![idx] || k,
+      value: raw.axis_values![idx] || '',
+      limit: raw.axis_limits![idx] || '',
+      status: raw.axis_statuses![idx] || 'ok',
+    }))
+  }
+  if (!checks.length) return null
+  const verdict = String(raw.verdict || 'ok').toLowerCase()
+  return { verdict, checks }
 })
 
 const steps = computed(() => (Array.isArray(thinking.value?.steps) ? thinking.value!.steps! : []))
@@ -63,10 +133,16 @@ function rowDelta(row: ThinkingParamChange): string | undefined {
   return undefined
 }
 
-function marginColor(pct: number): string {
-  if (pct >= 70) return 'bg-emerald-500'
-  if (pct >= 45) return 'bg-amber-500'
-  return 'bg-rose-500'
+function marginColor(status: string, signedPct: number): string {
+  if (status === 'tight' || signedPct < 5) return 'bg-rose-500'
+  if (status === 'warn' || signedPct < 30) return 'bg-amber-500'
+  return 'bg-emerald-500'
+}
+
+function sanityStatusBadgeCls(st: string): string {
+  if (st === 'risk') return 'bg-rose-500/15 border-rose-500/40 text-rose-500 dark:text-rose-300'
+  if (st === 'warn') return 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-300'
+  return 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300'
 }
 </script>
 
@@ -104,6 +180,55 @@ function marginColor(pct: number): string {
       <p class="m-0">{{ thinking?.summary || response.summary }}</p>
     </div>
 
+    <!-- 5-Axis Machine-Mold Pre-Flight Sanity Check -->
+    <div v-if="sanityCard" class="mt-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--hmi-text-muted)] mb-2">
+        <span class="inline-flex items-center gap-1.5 font-medium">
+          <Activity class="w-3.5 h-3.5 text-cyan-500" />
+          {{ t('sanityCardTitle') }}
+        </span>
+        <span
+          class="px-2 py-0.5 rounded text-[10px] font-mono-num font-bold uppercase border"
+          :class="
+            sanityCard.verdict === 'infeasible'
+              ? 'bg-rose-500/15 border-rose-500/40 text-rose-500 dark:text-rose-300'
+              : sanityCard.verdict === 'marginal'
+                ? 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-300'
+                : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300'
+          "
+        >
+          {{
+            sanityCard.verdict === 'infeasible'
+              ? t('sanityVerdictRisk')
+              : sanityCard.verdict === 'marginal'
+                ? t('sanityVerdictWarn')
+                : t('sanityVerdictOk')
+          }}
+        </span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        <div
+          v-for="chk in sanityCard.checks"
+          :key="chk.key"
+          class="px-2.5 py-2 rounded-lg bg-[var(--hmi-surface-2)] border border-[var(--hmi-border)] flex flex-col justify-between gap-1"
+        >
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[10.5px] text-[var(--hmi-text-muted)] truncate">{{ chk.label }}</span>
+            <span
+              class="px-1.5 py-0.2 rounded text-[9.5px] font-mono-num font-bold uppercase border shrink-0"
+              :class="sanityStatusBadgeCls(chk.status)"
+            >
+              {{ chk.status.toUpperCase() }}
+            </span>
+          </div>
+          <div class="flex items-baseline justify-between gap-1 font-mono-num">
+            <span class="text-xs font-bold text-[var(--hmi-text)]">{{ chk.value }}</span>
+            <span class="text-[10px] text-[var(--hmi-text-soft)]">{{ chk.limit }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Process Window Headroom Gauges -->
     <div v-if="margins.length" class="mt-3">
       <div class="flex items-center justify-between text-[11px] text-[var(--hmi-text-muted)] mb-2">
@@ -111,8 +236,8 @@ function marginColor(pct: number): string {
           <ShieldCheck class="w-3.5 h-3.5 text-emerald-500" />
           {{ t('stabilityHeadroom') }}
         </span>
-        <span v-if="thinking?.stability?.level" class="font-mono-num text-[11px] text-emerald-500 font-semibold">
-          Window: {{ thinking.stability.level }}
+        <span v-if="thinking?.stability?.level_label || thinking?.stability?.level" class="font-mono-num text-[11px] text-emerald-500 font-semibold uppercase">
+          Window: {{ thinking?.stability?.level_label || thinking?.stability?.level }}
         </span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -123,10 +248,15 @@ function marginColor(pct: number): string {
         >
           <div class="flex items-center justify-between text-[11px] mb-1">
             <span class="text-[var(--hmi-text-muted)] truncate">{{ m.label }}</span>
-            <span class="font-mono-num font-bold text-[var(--hmi-text)]">{{ m.pct }}%</span>
+            <span
+              class="font-mono-num font-bold"
+              :class="m.signedPct < 5 ? 'text-rose-500' : 'text-[var(--hmi-text)]'"
+            >
+              {{ m.signedPct >= 0 ? `+${m.signedPct}%` : `${m.signedPct}%` }}
+            </span>
           </div>
           <div class="h-1.5 w-full rounded-full bg-slate-500/20 overflow-hidden">
-            <div class="h-full rounded-full transition-all" :class="marginColor(m.pct)" :style="{ width: `${m.pct}%` }"></div>
+            <div class="h-full rounded-full transition-all" :class="marginColor(m.status, m.signedPct)" :style="{ width: `${m.barPct}%` }"></div>
           </div>
         </div>
       </div>

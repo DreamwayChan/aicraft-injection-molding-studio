@@ -284,11 +284,11 @@ function updateMeasure(key: keyof FieldMeasurements, raw: string) {
             <span class="text-[10.5px] text-[var(--hmi-text-soft)]">{{ t('optStrategyLabel') }}</span>
             <select
               class="hmi-input font-mono-num mt-0.5"
-              :value="optStrategy || 'fuzzy'"
+              :value="optStrategy || 'auto'"
               @change="emit('update:optStrategy', ($event.target as HTMLSelectElement).value as OptStrategy)"
             >
-              <option value="fuzzy">fuzzy (Rule.dat + Physics Guards)</option>
-              <option value="auto">auto</option>
+              <option value="auto">auto (Recommended: Fuzzy + Guards + TSK Fallback)</option>
+              <option value="fuzzy">fuzzy (Rule.dat + Physics Guards only)</option>
               <option value="tsk">tsk</option>
               <option value="hybrid">hybrid</option>
             </select>
@@ -309,7 +309,7 @@ function updateMeasure(key: keyof FieldMeasurements, raw: string) {
         <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--hmi-text-muted)]">
           {{ t('defectSection') }}
         </h3>
-        <span class="text-[11px] font-mono-num text-[var(--hmi-text-soft)]">25 Codes</span>
+        <span class="text-[11px] font-mono-num text-[var(--hmi-text-soft)]">{{ DEFECT_DEFINITIONS.length }} Codes</span>
       </div>
       <p class="text-[11.5px] text-[var(--hmi-text-soft)] mt-0.5 mb-0">
         {{ t('defectSub') }}

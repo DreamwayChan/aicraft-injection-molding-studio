@@ -10,7 +10,7 @@ export interface DefectDefinition {
 }
 
 /**
- * All 25 canonical defect codes supported by AICraft /v1/optimize
+ * All 26 canonical defect codes supported by AICraft /v1/optimize
  * localized into 6 global injection-molding languages:
  * EN, ZH, JA, DE, ES, VI.
  */
@@ -178,6 +178,18 @@ export const DEFECT_DEFINITIONS: DefectDefinition[] = [
       de: 'Glanzunterschied',
       es: 'Diferencia de brillo',
       vi: 'Lệch độ bóng',
+    },
+  },
+  {
+    code: 'WATERRIPPLE',
+    category: 'appearance',
+    labels: {
+      en: 'Flow Marks / Water Ripple',
+      zh: '水波纹 / 流痕',
+      ja: 'フローマーク / 波紋',
+      de: 'Fließmarkierungen',
+      es: 'Marcas de flujo',
+      vi: 'Vân sóng / Vệt dòng chảy',
     },
   },
   {
