@@ -76,8 +76,12 @@ export function computeEffectiveShotWeight(mold: Partial<MoldAsset>): number | u
 
 export function computeDerivedGateAreaCm2(mold: Partial<MoldAsset>): number | undefined {
   if (mold.gate_shape === 'rectangle') {
-    const l = Number(mold.gate_length)
     const w = Number(mold.gate_width)
+    const t = Number(mold.gate_thickness)
+    if (Number.isFinite(w) && w > 0 && Number.isFinite(t) && t > 0) {
+      return Number(((w * t) / 100).toFixed(4))
+    }
+    const l = Number(mold.gate_length)
     if (Number.isFinite(l) && l > 0 && Number.isFinite(w) && w > 0) {
       return Number(((l * w) / 100).toFixed(4))
     }
@@ -208,12 +212,29 @@ function buildMachineContext(
 ): Record<string, unknown> {
   const holdCap =
     machine.injector_max_holding_pressure ?? machine.injector_max_set_holding_pressure
+  const screwOverride = overrides.injector_screw_diameter_mm
+  const screwChanged =
+    screwOverride !== undefined &&
+    Number.isFinite(screwOverride) &&
+    screwOverride > 0 &&
+    Math.abs(screwOverride - machine.injector_screw_diameter_mm) > 1e-6
+  const effectiveShotVol = screwChanged
+    ? machine.injector_max_injection_stroke_mm
+      ? Number(
+          (
+            ((Math.PI * screwOverride * screwOverride) / 4) *
+            machine.injector_max_injection_stroke_mm /
+            1000
+          ).toFixed(1),
+        )
+      : undefined
+    : machine.injector_max_shot_volume_cm3
+
   const injectorBody = cleanObject({
-    injector_screw_diameter_mm:
-      overrides.injector_screw_diameter_mm ?? machine.injector_screw_diameter_mm,
+    injector_screw_diameter_mm: screwOverride ?? machine.injector_screw_diameter_mm,
     injector_max_injection_stroke_mm: machine.injector_max_injection_stroke_mm,
     machine_barrel_temperature_stage: machine.machine_barrel_temperature_stage ?? 5,
-    injector_max_shot_volume_cm3: machine.injector_max_shot_volume_cm3,
+    injector_max_shot_volume_cm3: effectiveShotVol,
     injector_max_injection_pressure: machine.injector_max_injection_pressure,
     injector_max_set_injection_pressure: machine.injector_max_set_injection_pressure,
     injector_max_injection_velocity: machine.injector_max_injection_velocity,

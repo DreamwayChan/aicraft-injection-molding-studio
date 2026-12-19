@@ -164,7 +164,7 @@ function openNew(kind: VaultTab) {
       gate_length: 2.0,
       gate_width: 2.4,
       gate_thickness: 1.2,
-      gate_area: 0.048,
+      gate_area: 0.0288,
       part_features: [],
       updatedAt: Date.now(),
     }
@@ -756,7 +756,7 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
             </label>
             <label class="block">
               <span class="text-[11px] text-[var(--hmi-text-muted)]">{{ t('fGateThickness') }}</span>
-              <input v-model.number="draftMold.gate_thickness" type="number" step="0.1" min="0.1" class="hmi-input font-mono-num mt-0.5" />
+              <input v-model.number="draftMold.gate_thickness" type="number" step="0.1" min="0.1" class="hmi-input font-mono-num mt-0.5" @input="syncGateAreaFromShape" />
             </label>
 
             <template v-if="draftMold.gate_shape !== 'circle'">
