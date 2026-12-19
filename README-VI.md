@@ -10,7 +10,7 @@
 </p>
 
 [![Mở Studio Online](https://img.shields.io/badge/Live_Studio-aicraft4injection.com%2Fstudio-06b6d4?style=flat-square&logo=googlechrome&logoColor=white)](https://aicraft4injection.com/studio/?lang=vi)
-[![GitHub Stars](https://img.shields.io/github/stars/DreamwayChan/aicraft-injection-molding-studio?style=flat-square&logo=github&color=eab308)](https://github.com/DreamwayChan/aicraft-injection-molding-studio/stargazers)
+[![GitHub Stars](https://img.shields.io/github/stars/aicraft-industrial/aicraft-injection-molding-studio?style=flat-square&logo=github&color=eab308)](https://github.com/aicraft-industrial/aicraft-injection-molding-studio/stargazers)
 [![Giấy phép MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](./LICENSE)
 [![Vue 3](https://img.shields.io/badge/Vue_3-TypeScript-3b82f6?style=flat-square&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![6 Ngôn Ngữ](https://img.shields.io/badge/Ngôn_ngữ-6_Ngôn_ngữ-6366f1?style=flat-square)](#tính-năng--biểu-đồ-hmi-công-nghiệp)
@@ -21,8 +21,8 @@
 
 - **Dùng trực tuyến (Không cần cài đặt)**: **[https://aicraft4injection.com/studio/?lang=vi](https://aicraft4injection.com/studio/?lang=vi)**
 - **Nhận 30 lượt API miễn phí (Không cần thẻ)**: Nhập email ngay trong Studio hoặc tại **[https://aicraft4injection.com/?lang=vi#pricing](https://aicraft4injection.com/?lang=vi#pricing)**
-- **Bản HTML di động cho máy tính xưởng**: Tải `AICraft-Studio-Portable.html` tại **[Releases](https://github.com/DreamwayChan/aicraft-injection-molding-studio/releases/latest)** và nhấp đúp để mở ngay
-- **Máy chủ MCP cho AI Agent (Claude / Cursor / Glama)**: **[aicraft-mcp-server](https://github.com/DreamwayChan/aicraft-mcp-server)**
+- **Bản HTML di động cho máy tính xưởng**: Tải `AICraft-Studio-Portable.html` tại **[Releases](https://github.com/aicraft-industrial/aicraft-injection-molding-studio/releases/latest)** và nhấp đúp để mở ngay
+- **Máy chủ MCP cho AI Agent (Claude / Cursor / Glama)**: **[aicraft-mcp-server](https://github.com/aicraft-industrial/aicraft-mcp-server)**
 
 ---
 
@@ -51,7 +51,7 @@
 
 ```bash
 # Chạy cục bộ (Vue 3 + TypeScript + Tailwind CSS v4)
-git clone https://github.com/DreamwayChan/aicraft-injection-molding-studio.git
+git clone https://github.com/aicraft-industrial/aicraft-injection-molding-studio.git
 cd aicraft-injection-molding-studio
 npm install
 npm run dev

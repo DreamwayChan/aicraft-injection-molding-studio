@@ -7,10 +7,10 @@
   "homepage": "https://aicraft4injection.com/studio/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/DreamwayChan/aicraft-injection-molding-studio.git"
+    "url": "https://github.com/aicraft-industrial/aicraft-injection-molding-studio.git"
   },
   "bugs": {
-    "url": "https://github.com/DreamwayChan/aicraft-injection-molding-studio/issues"
+    "url": "https://github.com/aicraft-industrial/aicraft-injection-molding-studio/issues"
   },
   "keywords": [
     "injection-molding",

@@ -10,7 +10,7 @@
 </p>
 
 [![Live Studio](https://img.shields.io/badge/Live_Studio-aicraft4injection.com%2Fstudio-06b6d4?style=flat-square&logo=googlechrome&logoColor=white)](https://aicraft4injection.com/studio/?lang=de)
-[![GitHub Stars](https://img.shields.io/github/stars/DreamwayChan/aicraft-injection-molding-studio?style=flat-square&logo=github&color=eab308)](https://github.com/DreamwayChan/aicraft-injection-molding-studio/stargazers)
+[![GitHub Stars](https://img.shields.io/github/stars/aicraft-industrial/aicraft-injection-molding-studio?style=flat-square&logo=github&color=eab308)](https://github.com/aicraft-industrial/aicraft-injection-molding-studio/stargazers)
 [![MIT License](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](./LICENSE)
 [![Vue 3](https://img.shields.io/badge/Vue_3-TypeScript-3b82f6?style=flat-square&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![6 Sprachen](https://img.shields.io/badge/Sprachen-6_Fertigungssprachen-6366f1?style=flat-square)](#funktionen--hmi-visualisierungen)
@@ -21,8 +21,8 @@
 
 - **Sofort online nutzen (ohne Installation)**: **[https://aicraft4injection.com/studio/?lang=de](https://aicraft4injection.com/studio/?lang=de)**
 - **30 Gratis-API-Aufrufe (ohne Kreditkarte)**: Direkt im Studio-Dialog oder unter **[https://aicraft4injection.com/?lang=de#pricing](https://aicraft4injection.com/?lang=de#pricing)** anfordern
-- **Portable Einzeldatei-HTML (für Hallen-PCs)**: `AICraft-Studio-Portable.html` unter **[Releases](https://github.com/DreamwayChan/aicraft-injection-molding-studio/releases/latest)** herunterladen
-- **MCP-Server für KI-Agenten**: **[aicraft-mcp-server](https://github.com/DreamwayChan/aicraft-mcp-server)**
+- **Portable Einzeldatei-HTML (für Hallen-PCs)**: `AICraft-Studio-Portable.html` unter **[Releases](https://github.com/aicraft-industrial/aicraft-injection-molding-studio/releases/latest)** herunterladen
+- **MCP-Server für KI-Agenten**: **[aicraft-mcp-server](https://github.com/aicraft-industrial/aicraft-mcp-server)**
 
 ---
 
@@ -51,7 +51,7 @@
 
 ```bash
 # Lokale Entwicklung
-git clone https://github.com/DreamwayChan/aicraft-injection-molding-studio.git
+git clone https://github.com/aicraft-industrial/aicraft-injection-molding-studio.git
 cd aicraft-injection-molding-studio
 npm install
 npm run dev
