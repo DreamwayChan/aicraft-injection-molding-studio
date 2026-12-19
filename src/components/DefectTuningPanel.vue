@@ -5,6 +5,7 @@ import type {
   DefectFeedback,
   DefectLevel,
   DefectPosition,
+  DefectSymptom,
   FieldMeasurements,
   OptStrategy,
   OptimizationObjective,
@@ -12,7 +13,15 @@ import type {
   QualityGuardrail,
   SelectedDefect,
 } from '../types/aicraft'
-import { DEFECT_CATEGORIES, DEFECT_DEFINITIONS, getDefectLabel, type DefectCategory } from '../data/defects'
+import {
+  DEFECT_CATEGORIES,
+  DEFECT_DEFINITIONS,
+  DEFECT_SYMPTOM_OPTIONS,
+  GAS_DEFECT_CODES,
+  getDefectLabel,
+  type DefectCategory,
+  type GasDirectionTag,
+} from '../data/defects'
 import { useI18n, type MessageKey } from '../i18n'
 
 const props = defineProps<{
@@ -170,6 +179,33 @@ function setFeedback(code: string, fb: '' | DefectFeedback) {
       d.desc === code ? { ...d, feedback: fb || undefined } : d,
     ),
   )
+}
+
+function setSymptom(code: string, rawSymptom: string) {
+  const sym = (rawSymptom || undefined) as DefectSymptom | undefined
+  emit(
+    'update:selectedDefects',
+    props.selectedDefects.map((d) => (d.desc === code ? { ...d, symptom: sym } : d)),
+  )
+}
+
+function getSymptomOption(sym?: DefectSymptom) {
+  if (!sym) return null
+  return DEFECT_SYMPTOM_OPTIONS.find((opt) => opt.id === sym) || null
+}
+
+function symptomBadgeCls(dir: GasDirectionTag): string {
+  if (dir === 'fast') return 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300'
+  if (dir === 'slow') return 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-300'
+  if (dir === 'suckback') return 'bg-indigo-500/15 border-indigo-500/40 text-indigo-600 dark:text-indigo-300'
+  return 'bg-sky-500/15 border-sky-500/40 text-sky-600 dark:text-sky-300'
+}
+
+function symptomBadgeText(dir: GasDirectionTag): string {
+  if (dir === 'fast') return '↑ IV'
+  if (dir === 'slow') return '↓ IV'
+  if (dir === 'suckback') return '↓ DDAM'
+  return 'DRY'
 }
 
 function removeDefect(code: string) {
@@ -433,6 +469,46 @@ function updateMeasure(key: keyof FieldMeasurements, raw: string) {
               {{ t(pos.labelKey) }}
             </button>
           </div>
+        </div>
+
+        <!-- Gas-Mark / Splay Mechanism Selector (only for GASVEINS / MATERIALFLOWER) -->
+        <div
+          v-if="GAS_DEFECT_CODES.has(sel.desc)"
+          class="mt-1.5 pt-1.5 border-t border-[var(--hmi-border)]/70 space-y-1"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10.5px] font-medium text-cyan-600 dark:text-cyan-400">
+              {{ t('defectSymptomLabel') }}
+            </span>
+            <span
+              v-if="getSymptomOption(sel.symptom)"
+              class="px-1.5 py-0.2 rounded border font-mono-num text-[9.5px] font-bold uppercase"
+              :class="symptomBadgeCls(getSymptomOption(sel.symptom)!.direction)"
+            >
+              {{ symptomBadgeText(getSymptomOption(sel.symptom)!.direction) }}
+            </span>
+          </div>
+          <select
+            class="hmi-input text-[11px] py-1"
+            :value="sel.symptom || ''"
+            @change="setSymptom(sel.desc, ($event.target as HTMLSelectElement).value)"
+          >
+            <option value="">{{ t('defectSymptomAuto') }}</option>
+            <option
+              v-for="opt in DEFECT_SYMPTOM_OPTIONS"
+              :key="opt.id"
+              :value="opt.id"
+            >
+              {{ opt.labels[locale] || opt.labels.en }}
+            </option>
+          </select>
+          <p class="m-0 text-[10px] leading-snug text-[var(--hmi-text-soft)]">
+            {{
+              getSymptomOption(sel.symptom)
+                ? getSymptomOption(sel.symptom)!.hints[locale] || getSymptomOption(sel.symptom)!.hints.en
+                : t('defectSymptomHint')
+            }}
+          </p>
         </div>
 
         <!-- Optional Prior-Shot Feedback -->

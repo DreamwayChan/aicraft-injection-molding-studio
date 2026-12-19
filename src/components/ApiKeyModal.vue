@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { CheckCircle2, ExternalLink, KeyRound, ShieldCheck, Sparkles, X } from 'lucide-vue-next'
 import {
   disconnectKey,
@@ -7,7 +7,12 @@ import {
   showToast,
   studioState,
 } from '../stores/studio'
-import { claimTrialKey, isSameOriginAsApi, normalizeBaseUrl } from '../services/api'
+import {
+  claimTrialKey,
+  isSameOriginAsApi,
+  normalizeBaseUrl,
+  sendTrialVerificationCode,
+} from '../services/api'
 import { getTrialClaimSource } from '../services/analytics'
 import { useI18n } from '../i18n'
 
@@ -17,9 +22,46 @@ const tab = ref<'key' | 'claim'>('key')
 const keyInput = ref(studioState.apiKey)
 const baseInput = ref(studioState.apiBaseUrl)
 const emailInput = ref('')
+const codeInput = ref('')
+const otpSentForEmail = ref('')
+const sendingCode = ref(false)
+const cooldownLeft = ref(0)
+let cooldownTimer: ReturnType<typeof setInterval> | null = null
 const claiming = ref(false)
 const claimError = ref('')
+const claimInfo = ref('')
 const claimedSuccess = ref(false)
+
+function clearCooldown() {
+  if (cooldownTimer) {
+    clearInterval(cooldownTimer)
+    cooldownTimer = null
+  }
+  cooldownLeft.value = 0
+}
+
+function startCooldown(sec: number) {
+  clearCooldown()
+  cooldownLeft.value = Math.max(0, Math.floor(sec))
+  if (cooldownLeft.value > 0) {
+    cooldownTimer = setInterval(() => {
+      cooldownLeft.value = Math.max(0, cooldownLeft.value - 1)
+      if (cooldownLeft.value <= 0) clearCooldown()
+    }, 1000)
+  }
+}
+
+onUnmounted(() => {
+  clearCooldown()
+})
+
+watch(emailInput, (val) => {
+  if (otpSentForEmail.value && val.trim().toLowerCase() !== otpSentForEmail.value) {
+    otpSentForEmail.value = ''
+    codeInput.value = ''
+    claimInfo.value = ''
+  }
+})
 
 watch(
   () => studioState.keyModalOpen,
@@ -29,6 +71,7 @@ watch(
       keyInput.value = studioState.apiKey
       baseInput.value = studioState.apiBaseUrl
       claimError.value = ''
+      claimInfo.value = ''
       claimedSuccess.value = false
     }
   },
@@ -36,6 +79,9 @@ watch(
 
 const canInlineClaim = computed(() => isSameOriginAsApi(baseInput.value))
 const pricingUrl = computed(() => `${normalizeBaseUrl(baseInput.value)}/#pricing`)
+const awaitingOtp = computed(
+  () => Boolean(otpSentForEmail.value && emailInput.value.trim().toLowerCase() === otpSentForEmail.value),
+)
 
 async function handleVerifySave() {
   const ok = await saveAndVerifyKey(keyInput.value, baseInput.value)
@@ -45,15 +91,47 @@ async function handleVerifySave() {
   }
 }
 
+async function handleSendCode() {
+  const email = emailInput.value.trim()
+  if (!email) return
+  sendingCode.value = true
+  claimError.value = ''
+  claimInfo.value = ''
+  try {
+    const res = await sendTrialVerificationCode(baseInput.value, email, locale.value, getTrialClaimSource())
+    otpSentForEmail.value = email.toLowerCase()
+    codeInput.value = ''
+    claimInfo.value = t('claimCodeSent')
+    startCooldown(res.cooldown || 60)
+  } catch (err) {
+    claimError.value = err instanceof Error ? err.message : 'Unable to send verification email'
+  } finally {
+    sendingCode.value = false
+  }
+}
+
 async function handleInlineClaim() {
   if (!emailInput.value.trim()) return
+  if (!awaitingOtp.value) {
+    await handleSendCode()
+    return
+  }
+  const cleanCode = codeInput.value.replace(/\D/g, '')
+  if (cleanCode.length !== 6) return
   claiming.value = true
   claimError.value = ''
   try {
-    const res = await claimTrialKey(baseInput.value, emailInput.value, locale.value, getTrialClaimSource())
+    const res = await claimTrialKey(
+      baseInput.value,
+      emailInput.value,
+      cleanCode,
+      locale.value,
+      getTrialClaimSource(),
+    )
     keyInput.value = res.api_key
     await saveAndVerifyKey(res.api_key, baseInput.value)
     claimedSuccess.value = true
+    claimInfo.value = ''
     showToast(t('toastKeyClaimed'))
     setTimeout(() => {
       studioState.keyModalOpen = false
@@ -225,6 +303,36 @@ function handleDisconnect() {
             />
           </label>
 
+          <div v-if="awaitingOtp" class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-medium text-[var(--hmi-text-muted)]">{{ t('claimCodeLabel') }}</span>
+              <button
+                type="button"
+                :disabled="sendingCode || cooldownLeft > 0"
+                class="text-[11px] font-semibold text-cyan-500 hover:underline disabled:opacity-45 disabled:no-underline cursor-pointer"
+                @click="handleSendCode"
+              >
+                {{ cooldownLeft > 0 ? `${t('claimResendBtn')} (${cooldownLeft}s)` : t('claimResendBtn') }}
+              </button>
+            </div>
+            <input
+              v-model="codeInput"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="123456"
+              class="hmi-input font-mono-num text-center tracking-widest text-base"
+              @keyup.enter="handleInlineClaim"
+            />
+          </div>
+
+          <div
+            v-if="claimInfo && !claimError"
+            class="rounded-md border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-600 dark:text-cyan-300"
+          >
+            {{ claimInfo }}
+          </div>
+
           <div
             v-if="claimError"
             class="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-500 dark:text-rose-300"
@@ -241,11 +349,24 @@ function handleDisconnect() {
 
           <button
             type="button"
-            :disabled="claiming || !emailInput.trim()"
+            :disabled="
+              claiming ||
+              sendingCode ||
+              !emailInput.trim() ||
+              (awaitingOtp && codeInput.replace(/\D/g, '').length !== 6)
+            "
             class="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-45 text-slate-950 font-bold text-xs cursor-pointer"
             @click="handleInlineClaim"
           >
-            {{ claiming ? t('claiming') : t('claimBtn') }}
+            {{
+              sendingCode
+                ? t('claimSendingCode')
+                : awaitingOtp
+                  ? claiming
+                    ? t('claiming')
+                    : t('claimBtn')
+                  : t('claimSendCodeBtn')
+            }}
           </button>
         </template>
 

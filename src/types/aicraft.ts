@@ -7,6 +7,14 @@ export type PositionUnit = 'mm'
 export type DefectLevel = 'mild' | 'moderate' | 'severe' | 'critical'
 export type DefectPosition = 'unspecified' | 'near_gate' | 'part_body' | 'far_gate'
 export type DefectFeedback = 'good' | 'unchanged' | 'bad'
+export type PartGeometry = 'plate' | 'cylinder'
+export type DefectSymptom =
+  | 'moisture_silver'
+  | 'degradation_yellow'
+  | 'gate_blush'
+  | 'trapped_air'
+  | 'cold_hesitation'
+  | 'suckback_air'
 export type PowerMethod = 'hydraulic' | 'electric' | 'hybrid'
 export type RunnerType = 'cold' | 'hot' | 'hot_to_cold'
 export type GateShape = 'rectangle' | 'circle'
@@ -178,6 +186,8 @@ export interface MoldAsset {
   product_max_thickness?: number
   product_min_thickness?: number
   projected_area_cm2?: number
+  runner_projected_area_cm2?: number
+  part_geometry?: PartGeometry
   hot_runner_num?: number
   hot_runner_zones?: number
   valve_num?: number
@@ -204,6 +214,7 @@ export interface SelectedDefect {
   desc: string
   level: DefectLevel
   position?: DefectPosition | string
+  symptom?: DefectSymptom
   feedback?: DefectFeedback
 }
 
@@ -213,6 +224,9 @@ export interface RunOverrides {
   target_shot_weight_g?: number
   product_max_length?: number
   machine_clamp_force_ton?: number
+  projected_area_cm2?: number
+  runner_projected_area_cm2?: number
+  part_geometry?: PartGeometry
   actual_mould_temp?: number
   dose_efficiency?: number
   injection_stage?: number
@@ -340,6 +354,22 @@ export interface ToleranceBands {
   clamp_force_tol_pct: number
 }
 
+export interface MoldMotionOutput {
+  pressure_unit?: string
+  clamping_force_ton?: number
+  required_clamp_ton?: number
+  estimated_cavity_pressure?: number
+  clamp_status?: 'ok' | 'tight_headroom' | 'insufficient_machine_tonnage' | 'unverified_machine_cap' | string
+  lp_protect_start_mm?: number
+  hp_lock_start_mm?: number
+  opening_end_mm?: number
+  ejection_end_mm?: number
+  dosing_time_est_s?: number
+  cycle_time_s?: number
+  warnings?: string[]
+  [key: string]: unknown
+}
+
 export interface EngineResponse {
   api_version?: string
   status: number
@@ -351,6 +381,7 @@ export interface EngineResponse {
   parameters: ParameterReading[]
   thinking?: RecommendThinking | null
   hot_runner_schedule?: HotRunnerSchedule | null
+  mold_motion?: MoldMotionOutput | null
   tolerance_bands?: ToleranceBands | null
   data: Record<string, unknown>
   process_no?: string

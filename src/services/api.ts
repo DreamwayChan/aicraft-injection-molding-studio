@@ -173,7 +173,10 @@ function buildMoldContext(
     gate_radius: mold.gate_shape === 'rectangle' ? undefined : mold.gate_radius,
     gate_thickness: mold.gate_thickness,
     gate_depth: mold.gate_depth ?? mold.gate_thickness,
-    projected_area_cm2: mold.projected_area_cm2,
+    projected_area_cm2: overrides.projected_area_cm2 ?? mold.projected_area_cm2,
+    runner_projected_area_cm2:
+      overrides.runner_projected_area_cm2 ?? mold.runner_projected_area_cm2,
+    part_geometry: overrides.part_geometry ?? mold.part_geometry,
     hot_runner_num: mold.hot_runner_num,
     hot_runner_zones: mold.hot_runner_zones,
     valve_num: mold.valve_num,
@@ -414,6 +417,7 @@ export function buildOptimizePayload(params: {
         desc: d.desc,
         level: d.level,
         position: d.position && d.position !== 'unspecified' ? d.position : undefined,
+        symptom: d.symptom || undefined,
         feedback: d.feedback,
       }),
     ),
@@ -537,12 +541,56 @@ export async function callOptimize(
 }
 
 /**
- * Claims an instant 30-call free trial API key when hosted on the same origin
- * as aicraft4injection.com (or any deployment allowing /v1/demo/session + /v1/trial-key).
+ * Sends a 6-digit email verification code via Resend before claiming a trial key.
+ */
+export async function sendTrialVerificationCode(
+  apiBaseUrl: string,
+  email: string,
+  lang: string,
+  source = 'studio',
+): Promise<{ cooldown: number; expires_in: number }> {
+  const base = normalizeBaseUrl(apiBaseUrl)
+  const sessResp = await fetch(`${base}/v1/demo/session`, { method: 'GET' })
+  if (!sessResp.ok) {
+    throw await parseErrorResponse(sessResp)
+  }
+  const sess = await sessResp.json()
+  const token = String(sess?.token || '')
+  if (!token) {
+    throw new ApiClientError('Could not initialize trial session token.', 403, 'INVALID_SESSION_TOKEN')
+  }
+
+  const sendResp = await fetch(`${base}/v1/trial-key/send-code`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Demo-Token': token,
+    },
+    body: JSON.stringify({
+      email: email.trim(),
+      source: source || 'studio',
+      lang,
+      website: '',
+    }),
+  })
+  if (!sendResp.ok) {
+    throw await parseErrorResponse(sendResp)
+  }
+  const data = await sendResp.json()
+  return {
+    cooldown: Number(data.cooldown || 60),
+    expires_in: Number(data.expires_in || 600),
+  }
+}
+
+/**
+ * Verifies the 6-digit OTP and claims a 30-call free trial API key when hosted on
+ * the same origin as aicraft4injection.com.
  */
 export async function claimTrialKey(
   apiBaseUrl: string,
   email: string,
+  code: string,
   lang: string,
   source = 'studio',
 ): Promise<{ api_key: string; quota_limit: number; quota_remaining: number; valid_days: number }> {
@@ -565,6 +613,7 @@ export async function claimTrialKey(
     },
     body: JSON.stringify({
       email: email.trim(),
+      code: code.trim(),
       source: source || 'studio',
       lang,
       website: '',

@@ -419,6 +419,8 @@ export const PRESET_MOLDS: MoldAsset[] = [
     product_max_thickness: 3.1,
     product_min_thickness: 1.8,
     projected_area_cm2: 185,
+    runner_projected_area_cm2: 28,
+    part_geometry: 'plate',
     gate_type: 'submarine',
     gate_shape: 'circle',
     gate_radius: 0.75,
@@ -454,6 +456,7 @@ export const PRESET_MOLDS: MoldAsset[] = [
     product_max_thickness: 2.6,
     product_min_thickness: 1.4,
     projected_area_cm2: 92,
+    part_geometry: 'plate',
     gate_type: 'valve',
     gate_shape: 'circle',
     gate_radius: 1.1,
@@ -492,6 +495,8 @@ export const PRESET_MOLDS: MoldAsset[] = [
     product_max_thickness: 1.4,
     product_min_thickness: 0.85,
     projected_area_cm2: 310,
+    runner_projected_area_cm2: 35,
+    part_geometry: 'plate',
     gate_type: 'pin',
     gate_shape: 'circle',
     gate_radius: 0.45,
@@ -694,6 +699,7 @@ const PC_T1_PARAMS = makeParams([
   ['DDAM', 'Decompression distance after metering', 5.0, 'mm', 'decompression'],
   ['DPAM', 'Decompression pressure after metering', 10, 'MPa', 'decompression'],
   ['DVAM', 'Decompression velocity after metering', 20, 'mm/s', 'decompression'],
+  ['CLAMP_TON', 'Clamping force setpoint', 51.8, 't', 'clamping'],
 ])
 
 const PC_T2_PARAMS = makeParams([
@@ -770,6 +776,7 @@ const PP_T1_PARAMS = makeParams([
   ['DDAM', 'Decompression distance after metering', 7.0, 'mm', 'decompression'],
   ['DPAM', 'Decompression pressure after metering', 12, 'MPa', 'decompression'],
   ['DVAM', 'Decompression velocity after metering', 28, 'mm/s', 'decompression'],
+  ['CLAMP_TON', 'Clamping force setpoint', 188.4, 't', 'clamping'],
 ])
 
 const PP_T2_PARAMS = makeParams([
@@ -887,6 +894,20 @@ export const SHOWCASE_CASES: ShowcaseCase[] = [
         'Physical first-shot profile for ABS (2.2 mm wall, 56 g shot on Ø40 mm screw). Dosed at 93% target mass with 15.3 mm cushion and slow-fast-slow velocity profile.',
       parameters: ABS_T1_PARAMS,
       tolerance_bands: STANDARD_TOL_MPa,
+      mold_motion: {
+        pressure_unit: 'MPa',
+        clamping_force_ton: 86.2,
+        required_clamp_ton: 86.2,
+        estimated_cavity_pressure: 34.5,
+        clamp_status: 'ok',
+        lp_protect_start_mm: 165.0,
+        hp_lock_start_mm: 2.5,
+        opening_end_mm: 352.0,
+        ejection_end_mm: 30.0,
+        dosing_time_est_s: 4.1,
+        cycle_time_s: 31.8,
+        warnings: [],
+      },
       data: toFlatData(ABS_T1_PARAMS, {
         injection_stage: 3,
         holding_stage: 2,
@@ -1036,6 +1057,14 @@ export const SHOWCASE_CASES: ShowcaseCase[] = [
       parameters: PC_T1_PARAMS,
       hot_runner_schedule: PC_T1_HR,
       tolerance_bands: PRECISION_TOL_MPa,
+      mold_motion: {
+        pressure_unit: 'MPa',
+        clamping_force_ton: 51.8,
+        required_clamp_ton: 51.8,
+        estimated_cavity_pressure: 48.0,
+        clamp_status: 'ok',
+        warnings: [],
+      },
       data: toFlatData(PC_T1_PARAMS, {
         injection_stage: 3,
         holding_stage: 2,
@@ -1174,6 +1203,14 @@ export const SHOWCASE_CASES: ShowcaseCase[] = [
         'Thin-wall freeze-clock profile for 1.0 mm PP (4-cavity, 66 g on Ø50 mm screw). Fast 0.9 s fill (124 mm/s peak) with 7.8 s cooling cycle.',
       parameters: PP_T1_PARAMS,
       tolerance_bands: STANDARD_TOL_MPa,
+      mold_motion: {
+        pressure_unit: 'MPa',
+        clamping_force_ton: 188.4,
+        required_clamp_ton: 188.4,
+        estimated_cavity_pressure: 46.6,
+        clamp_status: 'ok',
+        warnings: [],
+      },
       data: toFlatData(PP_T1_PARAMS, {
         injection_stage: 3,
         holding_stage: 2,

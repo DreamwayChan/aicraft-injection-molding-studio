@@ -1,4 +1,4 @@
-import type { Locale } from '../types/aicraft'
+import type { DefectSymptom, Locale } from '../types/aicraft'
 
 export type DefectCategory = 'filling' | 'appearance' | 'dimension' | 'demolding'
 
@@ -122,6 +122,7 @@ export const DEFECT_DEFINITIONS: DefectDefinition[] = [
   {
     code: 'GASVEINS',
     category: 'appearance',
+    hot: true,
     labels: {
       en: 'Gas Streaks',
       zh: '气纹',
@@ -339,6 +340,140 @@ export const DEFECT_DEFINITIONS: DefectDefinition[] = [
       de: 'Weicher Anguss',
       es: 'Bebedero blando',
       vi: 'Cuống nhựa mềm',
+    },
+  },
+]
+
+export const GAS_DEFECT_CODES = new Set(['GASVEINS', 'MATERIALFLOWER'])
+
+export type GasDirectionTag = 'dry' | 'slow' | 'fast' | 'suckback'
+
+export interface DefectSymptomOption {
+  id: DefectSymptom
+  direction: GasDirectionTag
+  labels: Record<Locale, string>
+  hints: Record<Locale, string>
+}
+
+export const DEFECT_SYMPTOM_OPTIONS: DefectSymptomOption[] = [
+  {
+    id: 'moisture_silver',
+    direction: 'dry',
+    labels: {
+      en: 'Moisture Silver Streaks',
+      zh: '水汽银丝',
+      ja: '水分シルバー',
+      de: 'Feuchtigkeitsschlieren',
+      es: 'Ráfagas por humedad',
+      vi: 'Vệt bạc do ẩm',
+    },
+    hints: {
+      en: 'Verify resin drying first; minor barrel relief only.',
+      zh: '优先核查干燥除湿，工艺仅做保守稳态微调。',
+      ja: 'まず材料乾燥を確認。成形条件は保守的に微調整。',
+      de: 'Zuerst Granulattrocknung prüfen; nur geringe Anpassung.',
+      es: 'Verificar secado primero; ajuste conservador.',
+      vi: 'Kiểm tra sấy nhựa trước; chỉ tinh chỉnh nhẹ.',
+    },
+  },
+  {
+    id: 'degradation_yellow',
+    direction: 'slow',
+    labels: {
+      en: 'Thermal Degradation / Yellow Splay',
+      zh: '热降解 / 黄褐料花',
+      ja: '熱分解 / 焼けシルバー',
+      de: 'Thermischer Abbau / Gelbe Schlieren',
+      es: 'Degradación térmica / Amarilleo',
+      vi: 'Phân hủy nhiệt / Ố vàng',
+    },
+    hints: {
+      en: 'Lower nozzle/front melt temp, back pressure & shear speed.',
+      zh: '降低喷嘴与前段温度、背压及剪切射速。',
+      ja: 'ノズル・前段温度、背圧、せん断射出速度を下げる。',
+      de: 'Düsen-/Fronttemp., Staudruck und Schergeschw. senken.',
+      es: 'Bajar temp. de boquilla, contrapresión y velocidad.',
+      vi: 'Giảm nhiệt đầu phun, áp ngược và tốc độ cắt.',
+    },
+  },
+  {
+    id: 'gate_blush',
+    direction: 'slow',
+    labels: {
+      en: 'Gate Blush / Shear Splay',
+      zh: '浇口剪切气纹 / 雾晕',
+      ja: 'ゲートブラッシュ / せん断ガス',
+      de: 'Angussschleier / Scherung',
+      es: 'Halo en compuerta / Cizalla',
+      vi: 'Mờ cổng nhựa / Cắt cao',
+    },
+    hints: {
+      en: 'Reduce gate-entry injection speed (IV0) & consider higher mold temp.',
+      zh: '降低过浇口初段射速 (IV0)，适当提高模温。',
+      ja: 'ゲート通過初速 (IV0) を下げ、金型温度を上げる。',
+      de: 'Anfahrgeschwindigkeit (IV0) senken, Werkzeugtemp. erhöhen.',
+      es: 'Reducir velocidad inicial (IV0) y subir temp. molde.',
+      vi: 'Giảm tốc độ qua cổng (IV0) và tăng nhiệt khuôn.',
+    },
+  },
+  {
+    id: 'trapped_air',
+    direction: 'slow',
+    labels: {
+      en: 'Trapped Air / End-of-Fill Gas',
+      zh: '困气 / 末端排气不良',
+      ja: 'ガス閉じ込め / 末端ガスヤケ',
+      de: 'Lufteinschluss / Entlüftung',
+      es: 'Aire atrapado / Ventilación',
+      vi: 'Kẹt khí / Thoát khí kém',
+    },
+    hints: {
+      en: 'Slow end-of-fill speed and inspect parting-line vents & clamp margin.',
+      zh: '降低末端射速，排查分型面排气与过度锁模。',
+      ja: '充填終盤速度を下げ、パーティング換気と過型締を確認。',
+      de: 'Endgeschwindigkeit senken, Entlüftung & Schließkraft prüfen.',
+      es: 'Reducir velocidad final; revisar ventilación y cierre.',
+      vi: 'Giảm tốc độ cuối; kiểm tra rãnh thoát khí & lực kẹp.',
+    },
+  },
+  {
+    id: 'cold_hesitation',
+    direction: 'fast',
+    labels: {
+      en: 'Cold Flow / Hesitation Splay',
+      zh: '冷料滞流气纹 (需提速)',
+      ja: '冷流滞留ガス (増速検討)',
+      de: 'Kaltfließ- / Verzögerungsschlieren',
+      es: 'Flujo frío / Vacilación (acelerar)',
+      vi: 'Dòng nguội / Chững dòng (tăng tốc)',
+    },
+    hints: {
+      en: 'Targeted mid-fill speed-up (+5~10%) with single closed-loop reversal guard.',
+      zh: '中段射速定向小幅提升 (+5~10%)，若恶化自动单次反转。',
+      ja: '中盤射出速度を小幅アップ (+5〜10%)。悪化時は1回自動反転。',
+      de: 'Mittlere Einspritzgeschw. leicht erhöhen (+5–10%) mit Rücknahme.',
+      es: 'Subir velocidad media (+5–10%) con reversión automática.',
+      vi: 'Tăng nhẹ tốc độ giữa (+5–10%) kèm bảo vệ đảo chiều.',
+    },
+  },
+  {
+    id: 'suckback_air',
+    direction: 'suckback',
+    labels: {
+      en: 'Suck-Back / Air Entrainment',
+      zh: '松退过大卷气',
+      ja: 'サックバック過大・空気巻込み',
+      de: 'Dekompression / Lufteinzug',
+      es: 'Descompresión excesiva / Aire',
+      vi: 'Hút ngược quá mức / Lọt khí',
+    },
+    hints: {
+      en: 'Trim decompression distance (DDAM) and raise back pressure slightly.',
+      zh: '减小松退距离 (DDAM) 并微增背压以抑制卷气。',
+      ja: 'サックバック量 (DDAM) を減らし、背圧をわずかに上げる。',
+      de: 'Dekompression (DDAM) reduzieren, Staudruck leicht erhöhen.',
+      es: 'Reducir descompresión (DDAM) y subir un poco contrapresión.',
+      vi: 'Giảm hút ngược (DDAM) và tăng nhẹ áp suất ngược.',
     },
   },
 ]

@@ -36,6 +36,7 @@ import GithubIcon from './GithubIcon.vue'
 import ScrewStrokeSvg from './viz/ScrewStrokeSvg.vue'
 import BarrelThermalBar from './viz/BarrelThermalBar.vue'
 import InjectionStepChart from './viz/InjectionStepChart.vue'
+import ClampingForceCard from './viz/ClampingForceCard.vue'
 import ThinkingPanel from './viz/ThinkingPanel.vue'
 import ParameterMatrix from './ParameterMatrix.vue'
 import DefectTuningPanel from './DefectTuningPanel.vue'
@@ -80,6 +81,29 @@ const effectiveClamp = computed({
   set: (v: string | number) => {
     const n = Number(v)
     studioState.overrides.machine_clamp_force_ton = v === '' || Number.isNaN(n) ? undefined : n
+  },
+})
+
+const effectiveProjectedArea = computed({
+  get: () => studioState.overrides.projected_area_cm2 ?? activeMold.value?.projected_area_cm2 ?? '',
+  set: (v: string | number) => {
+    const n = Number(v)
+    studioState.overrides.projected_area_cm2 = v === '' || Number.isNaN(n) ? undefined : n
+  },
+})
+
+const effectiveRunnerArea = computed({
+  get: () => studioState.overrides.runner_projected_area_cm2 ?? activeMold.value?.runner_projected_area_cm2 ?? '',
+  set: (v: string | number) => {
+    const n = Number(v)
+    studioState.overrides.runner_projected_area_cm2 = v === '' || Number.isNaN(n) ? undefined : n
+  },
+})
+
+const effectivePartGeometry = computed({
+  get: () => studioState.overrides.part_geometry ?? activeMold.value?.part_geometry ?? 'plate',
+  set: (v: string) => {
+    studioState.overrides.part_geometry = v === 'cylinder' ? 'cylinder' : v === 'plate' ? 'plate' : undefined
   },
 })
 
@@ -426,6 +450,35 @@ function generateFreshJobId() {
                       placeholder="0.92"
                     />
                   </label>
+                  <label class="block">
+                    <span class="text-[10.5px] text-[var(--hmi-text-soft)]">{{ t('fProjectedArea') }}</span>
+                    <input
+                      v-model="effectiveProjectedArea"
+                      type="number"
+                      min="0"
+                      step="5"
+                      class="hmi-input font-mono-num mt-0.5"
+                      placeholder="185"
+                    />
+                  </label>
+                  <label class="block">
+                    <span class="text-[10.5px] text-cyan-600 dark:text-cyan-400">{{ t('fRunnerProjectedArea') }}</span>
+                    <input
+                      v-model="effectiveRunnerArea"
+                      type="number"
+                      min="0"
+                      step="1"
+                      class="hmi-input font-mono-num mt-0.5"
+                      placeholder="25"
+                    />
+                  </label>
+                  <label class="block col-span-2">
+                    <span class="text-[10.5px] text-cyan-600 dark:text-cyan-400">{{ t('fPartGeometry') }}</span>
+                    <select v-model="effectivePartGeometry" class="hmi-input mt-0.5">
+                      <option value="plate">{{ t('partGeometryPlate') }}</option>
+                      <option value="cylinder">{{ t('partGeometryCylinder') }}</option>
+                    </select>
+                  </label>
                   <div class="col-span-2">
                     <span class="text-[10.5px] text-[var(--hmi-text-soft)]">{{ t('fForceStages') }}</span>
                     <div class="grid grid-cols-3 gap-1.5 mt-0.5">
@@ -574,6 +627,13 @@ function generateFreshJobId() {
           <InjectionStepChart
             :response="currentResponse"
             :pressure-unit="studioState.currentRun.pressureUnit"
+            :previous-params="studioState.currentRun.previousParams"
+          />
+
+          <!-- 3b. Clamping Force & Cavity Pressure Telemetry -->
+          <ClampingForceCard
+            :response="currentResponse"
+            :rated-clamp-ton="Number(effectiveClamp) || undefined"
             :previous-params="studioState.currentRun.previousParams"
           />
 

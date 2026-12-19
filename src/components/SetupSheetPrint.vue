@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { HotRunnerSchedule, ToleranceBands } from '../types/aicraft'
+import type { HotRunnerSchedule, MoldMotionOutput, ToleranceBands } from '../types/aicraft'
 import { activeMachine, activeMold, activePolymer, studioState } from '../stores/studio'
 import { useI18n } from '../i18n'
 import {
@@ -29,6 +29,14 @@ const hrSchedule = computed<HotRunnerSchedule | null>(() => {
   if (resp.hot_runner_schedule) return resp.hot_runner_schedule
   const raw = resp.data?.hot_runner_schedule
   return raw && typeof raw === 'object' ? (raw as HotRunnerSchedule) : null
+})
+
+const moldMotion = computed<MoldMotionOutput | null>(() => {
+  const resp = run.value?.response
+  if (!resp) return null
+  if (resp.mold_motion) return resp.mold_motion
+  const raw = resp.data?.mold_motion
+  return raw && typeof raw === 'object' ? (raw as MoldMotionOutput) : null
 })
 
 const grouped = computed(() => {
@@ -94,6 +102,12 @@ const grouped = computed(() => {
           <template v-if="activeMold?.product_length_mm">
             · {{ activeMold.product_length_mm }}×{{ activeMold.product_width_mm ?? '-' }}×{{ activeMold.product_height_mm ?? '-' }} mm
           </template>
+          <template v-if="activeMold?.projected_area_cm2">
+            · Area: {{ activeMold.projected_area_cm2 }}<template v-if="activeMold?.runner_projected_area_cm2">+{{ activeMold.runner_projected_area_cm2 }}</template> cm²
+          </template>
+          <template v-if="activeMold?.part_geometry === 'cylinder'">
+            · Cylinder
+          </template>
         </div>
       </div>
       <div>
@@ -109,6 +123,33 @@ const grouped = computed(() => {
     <!-- Summary -->
     <div class="mb-3 p-2 bg-slate-50 border border-slate-200 rounded text-[11px]">
       <strong>{{ t('summaryLabel') }}:</strong> {{ run.response.summary }}
+    </div>
+
+    <!-- Clamping Force & Advisories Box -->
+    <div
+      v-if="moldMotion && (moldMotion.clamping_force_ton != null || moldMotion.required_clamp_ton != null || moldMotion.warnings?.length)"
+      class="mb-3 p-2 border border-slate-300 rounded text-[10.5px] break-inside-avoid"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2 font-mono">
+        <span class="font-bold uppercase tracking-wider text-[10px]">{{ t('clampCardTitle') }}</span>
+        <span>
+          <template v-if="moldMotion.clamping_force_ton != null">
+            <strong>{{ t('clampSetpointLabel') }}:</strong> {{ moldMotion.clamping_force_ton }} t
+          </template>
+          <template v-if="moldMotion.required_clamp_ton != null">
+            · <strong>{{ t('clampRequiredLabel') }}:</strong> {{ moldMotion.required_clamp_ton }} t
+          </template>
+          <template v-if="moldMotion.estimated_cavity_pressure != null">
+            · <strong>{{ t('clampCavityPressureLabel') }}:</strong> {{ moldMotion.estimated_cavity_pressure }} {{ moldMotion.pressure_unit || 'MPa' }}
+          </template>
+          <template v-if="moldMotion.clamp_status">
+            · [{{ moldMotion.clamp_status }}]
+          </template>
+        </span>
+      </div>
+      <ul v-if="moldMotion.warnings?.length" class="mt-1 mb-0 pl-4 list-disc text-slate-700 space-y-0.5">
+        <li v-for="(w, idx) in moldMotion.warnings" :key="idx">{{ w }}</li>
+      </ul>
     </div>
 
     <!-- Parameter Grid -->

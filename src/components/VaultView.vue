@@ -833,6 +833,18 @@ function loadIntoWorkbench(kind: VaultTab, id: string) {
               <input v-model.number="draftMold.projected_area_cm2" type="number" step="5" class="hmi-input font-mono-num mt-0.5" />
             </label>
             <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fRunnerProjectedArea') }}</span>
+              <input v-model.number="draftMold.runner_projected_area_cm2" type="number" min="0" step="1" placeholder="25" class="hmi-input font-mono-num mt-0.5" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] text-cyan-500 font-medium">{{ t('fPartGeometry') }}</span>
+              <select v-model="draftMold.part_geometry" class="hmi-input mt-0.5">
+                <option :value="undefined">{{ t('partGeometryPlate') }}</option>
+                <option value="plate">{{ t('partGeometryPlate') }}</option>
+                <option value="cylinder">{{ t('partGeometryCylinder') }}</option>
+              </select>
+            </label>
+            <label class="block">
               <span class="text-[11px] text-[var(--hmi-text-soft)]">{{ t('fHotRunnerNum') }}</span>
               <input v-model.number="draftMold.hot_runner_num" type="number" min="0" max="32" class="hmi-input font-mono-num mt-0.5" />
             </label>
